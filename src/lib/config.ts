@@ -7,5 +7,5 @@ export const SESSION_TTL_DAYS = 30;
 export const DEMAND_DEDUPE_HOURS = 24;
 export const MAX_PHOTOS_REQUEST = 4;
 export const MAX_PHOTOS_OFFER = 4;
-export const MAX_PHOTOS_LISTING = 8;
+export const MAX_PHOTOS_LISTING = 6;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

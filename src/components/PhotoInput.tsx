@@ -1,0 +1,43 @@
+"use client";
+
+import { useState } from "react";
+import { MAX_IMAGE_BYTES } from "@/lib/config";
+
+/** Friendly pre-submit check; the server enforces the same limits. Returns a message, or null when fine. */
+export function checkPhotos(files: { name: string; size: number }[], max: number): string | null {
+  if (files.length > max) return `You can add up to ${max} photos. Please pick fewer.`;
+  const mb = MAX_IMAGE_BYTES / (1024 * 1024);
+  const big = files.find((f) => f.size > MAX_IMAGE_BYTES);
+  if (big) return `${big.name} is too large. Each photo can be up to ${mb}MB.`;
+  const total = files.reduce((n, f) => n + f.size, 0);
+  if (total > max * MAX_IMAGE_BYTES) return `Those photos add up to too much. Keep the total under ${max * mb}MB.`;
+  return null;
+}
+
+/** File input for photos that warns about too many or too large photos before the form is submitted. */
+export function PhotoInput({ id = "photos", name = "photos", max }: { id?: string; name?: string; max: number }) {
+  const [message, setMessage] = useState<string | null>(null);
+  return (
+    <>
+      <input
+        id={id}
+        name={name}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        className="min-w-0 text-sm"
+        aria-describedby={message ? `${id}-problem` : undefined}
+        onChange={(e) => {
+          const problem = checkPhotos(Array.from(e.currentTarget.files ?? []), max);
+          if (problem) e.currentTarget.value = ""; // nothing is sent until they choose again
+          setMessage(problem);
+        }}
+      />
+      {message ? (
+        <p id={`${id}-problem`} role="alert" className="rounded-lg bg-white p-2 text-sm font-bold text-ink ring-2 ring-amber">
+          {message}
+        </p>
+      ) : null}
+    </>
+  );
+}

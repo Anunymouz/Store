@@ -5,6 +5,8 @@ import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { Select } from "@/components/Select";
 import { createListingAction, type ListingFormState } from "../actions";
+import { MAX_PHOTOS_LISTING } from "@/lib/config";
+import { PhotoInput } from "@/components/PhotoInput";
 
 type Option = { id: string; name: string };
 type Region = Option & { towns: Option[] };
@@ -63,8 +65,8 @@ export function ListingForm({ categories, regions }: { categories: Option[]; reg
         <label htmlFor="photos" className="font-bold">
           Photos
         </label>
-        <input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple className="min-w-0 text-sm" />
-        <p className="text-sm text-muted">Up to 8 photos, 5MB each. The first one is the cover. Optional.</p>
+        <PhotoInput max={MAX_PHOTOS_LISTING} />
+        <p className="text-sm text-muted">Up to {MAX_PHOTOS_LISTING} photos, 5MB each. The first one is the cover. Optional.</p>
       </div>
       <Button type="submit" disabled={pending}>
         {pending ? "Posting…" : "Post listing"}

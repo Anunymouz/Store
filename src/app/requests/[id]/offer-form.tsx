@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { submitOfferAction, type OfferFormState } from "./actions";
+import { MAX_PHOTOS_OFFER } from "@/lib/config";
+import { PhotoInput } from "@/components/PhotoInput";
 
 /** Seller-side form: sends a new offer, or edits `existing` when given. */
 export function OfferForm({
@@ -44,9 +46,9 @@ export function OfferForm({
         <label htmlFor="photos" className="font-bold">
           Photos
         </label>
-        <input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple className="min-w-0 text-sm" />
+        <PhotoInput max={MAX_PHOTOS_OFFER} />
         <p className="text-sm text-muted">
-          Up to 4 photos, 5MB each. Optional.{existing ? " Adding photos replaces the current ones." : ""}
+          Up to {MAX_PHOTOS_OFFER} photos, 5MB each. Optional.{existing ? " Adding photos replaces the current ones." : ""}
         </p>
       </div>
       <Button type="submit" disabled={pending}>

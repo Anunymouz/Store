@@ -5,6 +5,8 @@ import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { Select } from "@/components/Select";
 import { createRequestAction, type RequestFormState } from "./actions";
+import { MAX_PHOTOS_REQUEST } from "@/lib/config";
+import { PhotoInput } from "@/components/PhotoInput";
 
 type Option = { id: string; name: string };
 type Region = Option & { towns: Option[] };
@@ -146,8 +148,8 @@ export function RequestForm({
         <label htmlFor="photos" className="font-bold">
           Photos
         </label>
-        <input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple className="min-w-0 text-sm" />
-        <p className="text-sm text-muted">Up to 4 photos, 5MB each. Optional.</p>
+        <PhotoInput max={MAX_PHOTOS_REQUEST} />
+        <p className="text-sm text-muted">Up to {MAX_PHOTOS_REQUEST} photos, 5MB each. Optional.</p>
       </div>
       <Button type="submit" disabled={pending}>
         {pending ? "Posting…" : "Post request"}
