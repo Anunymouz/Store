@@ -44,3 +44,7 @@ next-env.d.ts
 # uploads
 /uploads/
 test-results/
+
+# Local tool settings (per-developer, not shared)
+.claude/settings.local.json
+.codex/
