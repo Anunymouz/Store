@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
-import { countUnreadNotifications, listNotifications, markNotificationsRead } from "@/lib/notifications/service";
+import { markAllNotificationsRead, countUnreadNotifications, listNotifications, markNotificationsRead } from "@/lib/notifications/service";
 import { resetDb } from "../../helpers/db";
 
 let userId: string, otherId: string;
@@ -24,6 +24,21 @@ describe("countUnreadNotifications", () => {
     const [first] = await listNotifications(userId);
     await markNotificationsRead(userId, [first.id]);
     expect(await countUnreadNotifications(userId)).toBe(1);
+    expect(await countUnreadNotifications(otherId)).toBe(1);
+  });
+});
+
+describe("markAllNotificationsRead", () => {
+  it("clears every unread notification, even past the list cap, and only for that user", async () => {
+    await prisma.notification.createMany({
+      data: [
+        ...Array.from({ length: 150 }, () => ({ userId, type: "NEW_OFFER" as const, payload: {} })),
+        { userId: otherId, type: "NEW_OFFER" as const, payload: {} },
+      ],
+    });
+    expect(await countUnreadNotifications(userId)).toBe(150);
+    expect(await markAllNotificationsRead(userId)).toBe(150);
+    expect(await countUnreadNotifications(userId)).toBe(0);
     expect(await countUnreadNotifications(otherId)).toBe(1);
   });
 });

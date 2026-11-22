@@ -18,6 +18,12 @@ export async function markNotificationsRead(userId: string, ids: string[], now: 
   return count;
 }
 
+/** Marks every unread notification of the user as read (not just the first page); returns how many changed. */
+export async function markAllNotificationsRead(userId: string, now: Date = new Date()): Promise<number> {
+  const { count } = await prisma.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: now } });
+  return count;
+}
+
 export async function countUnreadNotifications(userId: string): Promise<number> {
   return prisma.notification.count({ where: { userId, readAt: null } });
 }
