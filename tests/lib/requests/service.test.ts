@@ -112,6 +112,14 @@ describe("lifecycle", () => {
     expect(f2.fulfilledPricePesewas).toBe(100);
   });
 
+  it.each([-1, 1.5, Number.NaN, 10_000_000_01])("fulfil rejects invalid price %s without changes", async (bad) => {
+    const r = await createRequest(buyerId, base, NOW);
+    const before = await prisma.demandEvent.count({ where: { type: "REQUEST_FULFILLED" } });
+    await expect(markFulfilled(r.id, buyerId, { pricePesewas: bad }, NOW)).rejects.toBeInstanceOf(ZodError);
+    expect(await prisma.request.findUniqueOrThrow({ where: { id: r.id } })).toMatchObject({ status: "OPEN", fulfilledPricePesewas: null });
+    expect(await prisma.demandEvent.count({ where: { type: "REQUEST_FULFILLED" } })).toBe(before);
+  });
+
   it("listMyRequests newest first with offerCount", async () => {
     const a = await createRequest(buyerId, base, NOW);
     const b = await createRequest(buyerId, base, new Date(NOW.getTime() + 1000));

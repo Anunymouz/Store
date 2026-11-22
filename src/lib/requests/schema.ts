@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MAX_PHOTOS_REQUEST } from "@/lib/config";
 
-const pesewas = z.number().int().min(0).max(10_000_000_00);
+export const pesewas = z.number().int().min(0).max(10_000_000_00);
 
 export const createRequestSchema = z
   .object({

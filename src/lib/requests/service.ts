@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { REQUEST_TTL_DAYS } from "@/lib/config";
 import { recordDemandEvent } from "@/lib/demand/record";
 import { LocalImageStore } from "@/lib/images/local";
-import { createRequestSchema } from "./schema";
+import { createRequestSchema, pesewas } from "./schema";
 
 const DAY_MS = 86_400_000;
 const ttlFrom = (now: Date) => new Date(now.getTime() + REQUEST_TTL_DAYS * DAY_MS);
@@ -103,9 +103,10 @@ export async function markFulfilled(
   input: { offerId?: string; pricePesewas?: number },
   now: Date = new Date(),
 ): Promise<Request> {
+  const checkedPrice = input.pricePesewas === undefined ? undefined : pesewas.parse(input.pricePesewas);
   const r = await ownedRequest(requestId, buyerId);
   if (r.status !== "OPEN") throw new Error("invalid_state");
-  let price = input.pricePesewas;
+  let price = checkedPrice;
   if (input.offerId) {
     const offer = await prisma.offer.findUnique({ where: { id: input.offerId } });
     if (!offer || offer.requestId !== requestId) throw new Error("invalid_offer");
