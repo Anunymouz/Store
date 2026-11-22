@@ -116,7 +116,7 @@ test.describe("seller", () => {
     await buyer.getByLabel("Buy", { exact: true }).check();
     await buyer.getByRole("button", { name: "Continue" }).click();
     await buyer.goto("/seller/coverage");
-    await expect(buyer).toHaveURL(/\/$/);
+    await expect(buyer).toHaveURL(/\/seller\/start\?next=%2Fseller%2Fcoverage$/); // buyers are invited to start selling
     await buyer.context().close();
   });
 

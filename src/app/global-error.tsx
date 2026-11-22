@@ -29,7 +29,8 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
             <button type="button" onClick={() => retry()} style={{ ...button, background: "#0B7A6F", color: "#fff", border: 0 }}>
               Try again
             </button>
-            {/* A plain anchor: the router may be what broke. */}
+            {/* A plain anchor on purpose: the router may be what broke, so force a full page load. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/" style={{ ...button, background: "#fff", color: "#0B7A6F", border: "1px solid #0B7A6F", textDecoration: "none" }}>
               Home
             </a>
