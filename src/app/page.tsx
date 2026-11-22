@@ -6,6 +6,7 @@ import { ListingTile } from "@/components/ListingTile";
 import { RequestBanner } from "@/components/RequestBanner";
 import { RequestTile } from "@/components/RequestTile";
 import { browseHref, parseBrowseParams, type BrowseParams } from "@/lib/browse-params";
+import { currentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { searchListings } from "@/lib/listings/service";
 import { listRecentOpenRequests } from "@/lib/requests/service";
@@ -27,8 +28,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
 async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   await connection();
   const params = parseBrowseParams(await searchParams);
-  const [jar, hdrs] = [await cookies(), await headers()];
-  const actorKey = jar.get("aid")?.value ?? "anonymous";
+  const [jar, hdrs, user] = [await cookies(), await headers(), await currentUser()];
+  // Signed-in users are counted by account so a phone and a laptop (two aid cookies) dedupe as one person.
+  const actorKey = user?.id ?? jar.get("aid")?.value ?? "anonymous";
   const [categories, { items, total }, requests] = await Promise.all([
     prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
     searchListings(params, { actorKey, userAgent: hdrs.get("user-agent") }),
