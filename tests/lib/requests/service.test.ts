@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { prisma } from "@/lib/db";
 import {
-  closeRequest, createRequest, getPublicRequest, isOpen, listMyRequests, markFulfilled, renewRequest,
+  closeRequest, createRequest, getPublicRequest, isOpen, listMyRequests, listRecentOpenRequests, markFulfilled, renewRequest,
 } from "@/lib/requests/service";
 import { resetDb } from "../../helpers/db";
 
@@ -128,5 +128,23 @@ describe("lifecycle", () => {
     const list = await listMyRequests(buyerId);
     expect(list.map((x) => x.id)).toEqual([b.id, a.id]);
     expect(list.map((x) => x.offerCount)).toEqual([0, 1]);
+  });
+});
+
+describe("listRecentOpenRequests", () => {
+  it("returns newest open, unexpired requests as public views, up to the limit", async () => {
+    const old = await createRequest(buyerId, { ...base, title: "Old sofa" }, new Date(NOW.getTime() - 40 * DAY));
+    const a = await createRequest(buyerId, { ...base, title: "Sofa A" }, new Date(NOW.getTime() - 2000));
+    const b = await createRequest(buyerId, { ...base, title: "Sofa B" }, new Date(NOW.getTime() - 1000));
+    const closed = await createRequest(buyerId, { ...base, title: "Closed" }, NOW);
+    await closeRequest(closed.id, buyerId);
+    const all = await listRecentOpenRequests(10, NOW);
+    expect(all.map((r) => r.id)).toEqual([b.id, a.id]);
+    expect(all.map((r) => r.id)).not.toContain(old.id);
+    expect((await listRecentOpenRequests(1, NOW)).map((r) => r.id)).toEqual([b.id]);
+    const json = JSON.stringify(all);
+    expect(json).not.toContain("+233244000001");
+    expect(json).not.toContain(buyerId);
+    expect(all[0]).toMatchObject({ buyerFirstName: "Kwame", offerCount: 0 });
   });
 });

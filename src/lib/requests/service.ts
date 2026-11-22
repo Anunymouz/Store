@@ -218,3 +218,14 @@ export async function listMyRequests(buyerId: string) {
   });
   return rows.map(({ _count, ...r }) => ({ ...r, offerCount: _count.offers }));
 }
+
+/** Newest open, unexpired requests for the home "What buyers need" panel. */
+export async function listRecentOpenRequests(limit: number, now: Date = new Date()): Promise<PublicRequestView[]> {
+  const rows = await prisma.request.findMany({
+    where: { status: "OPEN", expiresAt: { gt: now } },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    take: Math.max(1, Math.min(50, Math.floor(limit))),
+    select: publicRequestSelect,
+  });
+  return rows.map((r) => toPublicRequestView(r, now));
+}
