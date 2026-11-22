@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { ZodError } from "zod";
 import { requireUser } from "@/lib/auth/guards";
 import { openConversation } from "@/lib/chat/service";
 import { MAX_PHOTOS_OFFER } from "@/lib/config";
@@ -22,9 +23,14 @@ async function run(requestId: string, fn: (userId: string) => Promise<unknown>):
   try {
     await fn(user.id);
   } catch (e) {
-    const code = e instanceof Error ? e.message : "";
-    if (!KNOWN.has(code)) throw e;
-    error = code;
+    if (e instanceof ZodError) {
+      // The only validated input here is the fulfilment price (over the maximum).
+      error = "invalid_price";
+    } else {
+      const code = e instanceof Error ? e.message : "";
+      if (!KNOWN.has(code)) throw e;
+      error = code;
+    }
   }
   redirect(error ? `/requests/${encodeURIComponent(requestId)}?error=${error}` : `/requests/${encodeURIComponent(requestId)}`);
 }

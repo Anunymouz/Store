@@ -21,6 +21,7 @@ const ERRORS: Record<string, string> = {
   invalid_state: "That isn't possible for a request in this state.",
   invalid_offer: "That offer doesn't belong to this request.",
   invalid: "Something was wrong with that. Please try again.",
+  invalid_price: "That price is too large. Please check it and try again.",
   bad_price: "We couldn't read that price. Try something like 3000 or 3k.",
 };
 
