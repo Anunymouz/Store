@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { prisma } from "@/lib/db";
@@ -11,6 +11,8 @@ const ERRORS: Record<string, string> = {
   invalid_name: "Please enter your name (2 to 60 characters).",
   role: "Choose whether you mainly want to buy, sell or import.",
   no_category: "Pick at least one category.",
+  unknown_category: "One of those categories isn't available. Please pick again.",
+  unknown_region: "One of those regions isn't available. Please pick again.",
   no_region: "Pick at least one region, or choose All Ghana.",
 };
 
@@ -68,18 +70,8 @@ async function Onboarding({ searchParams }: { searchParams: PageProps<"/onboardi
     );
   }
 
-  if (user.primaryRole === "BUYER") {
-    return (
-      <>
-        <h1 className="mb-2 text-3xl font-bold text-teal">Hi {user.name}</h1>
-        <p className="mb-4 text-muted">Your account is ready.</p>
-        <Link href="/" className="inline-flex min-h-11 items-center text-teal underline">
-          Go home
-        </Link>
-        {logoutForm}
-      </>
-    );
-  }
+  if (user.primaryRole === "BUYER") redirect("/");
+  if ((await prisma.sellerCoverage.count({ where: { userId: user.id } })) > 0) redirect("/seller/feed");
 
   const importer = user.primaryRole === "IMPORTER";
   const [categories, regions] = await Promise.all([

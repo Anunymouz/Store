@@ -1,6 +1,23 @@
 import { test, expect } from "@playwright/test";
 
-const phone = `024${Math.floor(1_000_000 + Math.random() * 9_000_000)}`;
+import type { Page } from "@playwright/test";
+
+const newPhone = () => `024${Math.floor(1_000_000 + Math.random() * 9_000_000)}`;
+const phone = newPhone();
+
+async function login(page: Page, p: string, next?: string) {
+  await page.goto(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
+  await page.getByLabel("Phone number").fill(p);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("000000");
+  await page.getByRole("button", { name: "Verify" }).click();
+}
+
+async function onboard(page: Page, name: string, role: "Buy" | "Sell" | "Import") {
+  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel(role, { exact: true }).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+}
 
 test.describe("mobile auth", () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -21,6 +38,7 @@ test.describe("mobile auth", () => {
     await page.getByLabel("Furniture").check();
     await page.getByLabel("Ashanti").check();
     await page.getByRole("button", { name: "Save and continue" }).click();
+    // /seller/feed is built in a later task, so only the URL is asserted here.
     await expect(page).toHaveURL(/\/seller\/feed/);
 
     // Log out (account page) then log in again.
@@ -31,6 +49,51 @@ test.describe("mobile auth", () => {
     await page.getByLabel("6-digit code").fill("000000");
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(page).toHaveURL(/\/seller\/feed/);
+  });
+
+  test("seller coverage requires a category", async ({ page }) => {
+    await login(page, newPhone());
+    await onboard(page, "Kofi Seller", "Sell");
+    await page.getByLabel("Ashanti").check();
+    await page.getByRole("button", { name: "Save and continue" }).click();
+    await expect(page.getByText("Pick at least one category")).toBeVisible();
+    await expect(page).toHaveURL(/\/onboarding/);
+  });
+
+  test("importer onboarding lands on seller feed", async ({ page }) => {
+    await login(page, newPhone());
+    await onboard(page, "Efua Importer", "Import");
+    await page.getByLabel("Furniture").check();
+    await page.getByRole("button", { name: "Save and continue" }).click();
+    await expect(page).toHaveURL(/\/seller\/feed/);
+  });
+
+  test("onboarded seller is redirected away from /onboarding", async ({ page }) => {
+    await login(page, newPhone());
+    await onboard(page, "Yaw Seller", "Sell");
+    await page.getByLabel("Furniture").check();
+    await page.getByLabel("All Ghana").check();
+    await page.getByRole("button", { name: "Save and continue" }).click();
+    await page.goto("/onboarding");
+    await expect(page).toHaveURL(/\/seller\/feed/);
+  });
+
+  test("logout ends the session", async ({ page }) => {
+    await login(page, newPhone());
+    await onboard(page, "Abena Buyer", "Buy");
+    await expect(page).toHaveURL(/localhost:3100\/$/);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("button", { name: "Log out" }).click();
+    await page.goto("/onboarding");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("open-redirect next is ignored", async ({ page }) => {
+    await login(page, newPhone(), "//evil.com");
+    await expect(page).toHaveURL(/localhost:3100\/onboarding$/);
+    await page.context().clearCookies();
+    await login(page, newPhone(), "/\t/evil.com");
+    expect(new URL(page.url()).origin).toBe("http://localhost:3100");
   });
 
   test("wrong code shows friendly error", async ({ page }) => {
@@ -46,7 +109,7 @@ test.describe("mobile auth", () => {
     await page.goto("/login");
     const nav = page.getByRole("navigation", { name: "Main" });
     await expect(nav).toBeVisible();
-    await expect(nav.getByRole("link", { name: /Request$/ }).last()).toHaveAttribute("href", "/requests/new");
+    await expect(nav.locator('a[href="/requests/new"]')).toHaveAttribute("href", "/requests/new");
   });
 });
 

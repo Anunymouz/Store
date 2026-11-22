@@ -15,9 +15,18 @@ export async function requireRole(role: Role, next?: string): Promise<User> {
   return user;
 }
 
-/** Only same-site relative paths ("/x", not "//x" or "/\x") are allowed as post-login targets. */
+/** Only same-site relative paths are allowed as post-login targets (no open redirects, no /login loops). */
 export function safeNext(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
+  if (/[\u0000-\u0020\u007f-\u009f\\]/.test(value)) return null;
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  let url: URL;
+  try {
+    url = new URL(value, "http://x");
+  } catch {
+    return null;
+  }
+  if (url.origin !== "http://x") return null;
+  if (url.pathname === "/login" || url.pathname.startsWith("/login/")) return null;
   return value;
 }

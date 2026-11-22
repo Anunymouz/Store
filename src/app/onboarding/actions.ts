@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import type { Role } from "@prisma/client";
+import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth/guards";
 import { completeOnboarding, setCoverage } from "@/lib/users/onboarding";
 
@@ -11,6 +12,7 @@ const strs = (formData: FormData, key: string) =>
 
 export async function saveProfile(formData: FormData): Promise<void> {
   const user = await requireUser("/onboarding");
+  if (user.primaryRole) redirect("/onboarding");
   const role = formData.get("role");
   const primaryRole = ROLES.find((r) => r === role);
   if (!primaryRole) redirect("/onboarding?error=role");
@@ -25,6 +27,7 @@ export async function saveProfile(formData: FormData): Promise<void> {
 
 export async function saveCoverage(formData: FormData): Promise<void> {
   const user = await requireUser("/onboarding");
+  if (!user.roles.includes("SELLER") && !user.roles.includes("IMPORTER")) redirect("/");
   const isImporter = user.primaryRole === "IMPORTER";
   const categoryIds = strs(formData, "category");
   if (categoryIds.length === 0) redirect("/onboarding?error=no_category");
@@ -32,6 +35,13 @@ export async function saveCoverage(formData: FormData): Promise<void> {
   const allRegions = isImporter || formData.get("allRegions") === "on";
   const regionIds = strs(formData, "region");
   if (!allRegions && regionIds.length === 0) redirect("/onboarding?error=no_region");
+
+  const [catCount, regCount] = await Promise.all([
+    prisma.category.count({ where: { id: { in: categoryIds } } }),
+    allRegions ? Promise.resolve(0) : prisma.region.count({ where: { id: { in: regionIds } } }),
+  ]);
+  if (catCount !== new Set(categoryIds).size) redirect("/onboarding?error=unknown_category");
+  if (!allRegions && regCount !== new Set(regionIds).size) redirect("/onboarding?error=unknown_region");
 
   const bulkCategoryIds = isImporter ? categoryIds : strs(formData, "bulk").filter((id) => categoryIds.includes(id));
   await setCoverage(user.id, { categoryIds, regionIds: allRegions ? "ALL" : regionIds, bulkCategoryIds });
