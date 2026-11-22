@@ -48,7 +48,7 @@ picture — the **demand dashboard** — is the paid product, and it must be
 - **Inflated or misleading analytics.** Never present thin data as a strong trend. Every metric shows its sample size.
 - **Buyers flooded with calls/spam.** Buyer phone numbers are never exposed unless the buyer chooses to share.
 - **Requests posted into silence.** Launch narrowly so requests get answered.
-- Turning into "just another Jiji clone" where requests are a buried side feature. Requests are the front door.
+- Turning into "just another Jiji clone" where requests are a buried side feature. The home page is the marketplace, but the **Request** button is visible on every screen and is the most prominent action (section 4.0).
 
 ## 3. Users and roles
 
@@ -84,6 +84,11 @@ builds up. Charging starts after that. The system needs a way to grant
 complimentary plan access per account with an end date.
 
 ## 4. Core flows
+
+### 4.0 Home and navigation
+- After the splash screen, the app opens on the **marketplace**: search bar, category chips, and listings for sale (Jiji-style browsing).
+- **Requesting is a button, not the landing screen.** A large amber **Request** button sits in the centre of the bottom navigation bar on every screen (bottom bar: Home · My requests · **Request** · Inbox · Account). Tapping it opens the request form.
+- A banner on home and **every search with no or few results** says "Can't find it? Post a request and sellers come to you", which opens the request form with the search text pre-filled as the title.
 
 ### 4.1 Posting a request (buyer)
 Fields: what they need (title + optional description), category (suggested from

@@ -32,5 +32,5 @@ Design: "Splash screen" artboard on the logo canvas (https://claude.ai/artifact/
 1. Teal background. The four white arrows slide in one after another (top, right, bottom, left), about 0.15 s apart.
 2. The amber bag pops into the centre, with a soft amber ring rippling out.
 3. "needam" rises in, then the tagline types out: *Say what you need. Sellers come to you.*
-4. About 4 s in total, then it fades to the home page ("What do you need?").
+4. About 4 s in total, then it fades to the home page: the marketplace, with the amber **Request** button in the centre of the bottom bar.
 Rules: a **Skip** button is always visible. Show the full splash only on the first visit (and when launched as an installed app); later visits get a short 1 s version or none. With "reduce motion" turned on, show the final frame without animation. It must not block the page from loading behind it.
