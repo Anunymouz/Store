@@ -15,7 +15,7 @@ export async function AuthLinks() {
   }
   return (
     <>
-      <Link href="/onboarding" className={linkClass}>
+      <Link href="/account" className={linkClass}>
         Account
       </Link>
       <form action={logout}>
@@ -29,7 +29,7 @@ export async function AuthLinks() {
 
 export function AuthLinksFallback() {
   return (
-    <Link href="/onboarding" className={linkClass}>
+    <Link href="/account" className={linkClass}>
       Account
     </Link>
   );

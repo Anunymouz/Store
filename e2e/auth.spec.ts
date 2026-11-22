@@ -74,6 +74,7 @@ test.describe("mobile auth", () => {
     await page.getByLabel("Furniture").check();
     await page.getByLabel("All Ghana").check();
     await page.getByRole("button", { name: "Save and continue" }).click();
+    await expect(page).toHaveURL(/\/seller\/feed/); // wait for the save before navigating away
     await page.goto("/onboarding");
     await expect(page).toHaveURL(/\/seller\/feed/);
   });

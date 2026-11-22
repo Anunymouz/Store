@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { SESSION_TTL_DAYS } from "@/lib/config";
@@ -51,5 +52,8 @@ export async function clearSessionCookie(): Promise<void> {
 /** The signed-in user from the `sid` cookie, or null. Call inside a dynamic/Suspense boundary. */
 export async function currentUser(): Promise<User | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return token ? getUserBySessionToken(token) : null;
+  if (!token) return null;
+  // Reading the clock is only legal once the request is dynamic (Next 16 blocking-prerender-current-time).
+  await connection();
+  return getUserBySessionToken(token, new Date());
 }

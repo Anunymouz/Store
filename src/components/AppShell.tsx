@@ -4,6 +4,7 @@ import { AuthLinks, AuthLinksFallback } from "@/components/AuthLinks";
 import { BottomNav } from "@/components/BottomNav";
 import { Logo } from "@/components/Logo";
 import { SearchBox } from "@/components/SearchBox";
+import { UnreadCount } from "@/components/UnreadCount";
 
 const navLink = "flex min-h-11 items-center rounded px-2 text-white hover:underline";
 
@@ -31,6 +32,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
           <Link href="/inbox" className={navLink}>
             Inbox
+            <Suspense fallback={null}>
+              <UnreadCount />
+            </Suspense>
           </Link>
           <Suspense fallback={<AuthLinksFallback />}>
             <AuthLinks />

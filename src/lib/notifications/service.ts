@@ -17,3 +17,7 @@ export async function markNotificationsRead(userId: string, ids: string[], now: 
   });
   return count;
 }
+
+export async function countUnreadNotifications(userId: string): Promise<number> {
+  return prisma.notification.count({ where: { userId, readAt: null } });
+}

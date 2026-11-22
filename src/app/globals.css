@@ -14,3 +14,28 @@ body {
   color: var(--color-ink);
   overflow-x: hidden;
 }
+
+/* Splash screen (brand/README.md): arrows in, bag pops, wordmark rises, tagline types. ~3.5 s then fade. */
+@keyframes splash-arrow-top { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes splash-arrow-right { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@keyframes splash-arrow-bottom { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes splash-arrow-left { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes splash-pop { 0% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes splash-ring { from { opacity: 0.7; transform: scale(0.4); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes splash-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes splash-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+.splash-arrow { animation: 0.4s ease-out both; }
+.splash-arrow-top { animation-name: splash-arrow-top; animation-delay: 0s; }
+.splash-arrow-right { animation-name: splash-arrow-right; animation-delay: 0.15s; }
+.splash-arrow-bottom { animation-name: splash-arrow-bottom; animation-delay: 0.3s; }
+.splash-arrow-left { animation-name: splash-arrow-left; animation-delay: 0.45s; }
+.splash-bag { transform-box: fill-box; transform-origin: center; animation: splash-pop 0.5s ease-out 0.9s both; }
+.splash-ring { opacity: 0; animation: splash-ring 1s ease-out 1s both; }
+.splash-word { animation: splash-rise 0.5s ease-out 1.5s both; }
+.splash-tagline { animation: splash-type 1.4s steps(39, end) 2s both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-arrow, .splash-bag, .splash-word, .splash-tagline { animation: none; }
+  .splash-ring { display: none; }
+}

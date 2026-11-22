@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { UnreadCount } from "@/components/UnreadCount";
 
 const item = "flex min-h-14 flex-1 flex-col items-center justify-center text-xs text-ink";
 
@@ -24,9 +26,14 @@ export function BottomNav() {
         Request
       </Link>
       <Link href="/inbox" className={item}>
-        Inbox
+        <span className="flex items-center">
+          Inbox
+          <Suspense fallback={null}>
+            <UnreadCount />
+          </Suspense>
+        </span>
       </Link>
-      <Link href="/onboarding" className={item}>
+      <Link href="/account" className={item}>
         Account
       </Link>
     </nav>
