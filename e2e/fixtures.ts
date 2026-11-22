@@ -2,7 +2,12 @@ import { expect, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 
 /** Direct DB access to the e2e database (Ruling R5). */
-export const db = new PrismaClient({ datasourceUrl: process.env.E2E_DATABASE_URL });
+const e2eUrl = process.env.E2E_DATABASE_URL;
+if (!e2eUrl) {
+  // Never fall back to DATABASE_URL: fixtures write rows directly and must not touch the dev database.
+  throw new Error("E2E_DATABASE_URL is not set; refusing to run e2e fixtures against any other database.");
+}
+export const db = new PrismaClient({ datasourceUrl: e2eUrl });
 
 export const newPhone = () => `024${Math.floor(1_000_000 + Math.random() * 9_000_000)}`;
 export const tag = () => Math.random().toString(36).slice(2, 8);
