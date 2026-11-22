@@ -1,9 +1,10 @@
 import { ZodError } from "zod";
-import type { Request } from "@prisma/client";
+import type { Prisma, Request } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { REQUEST_TTL_DAYS } from "@/lib/config";
 import { recordDemandEvent } from "@/lib/demand/record";
 import { LocalImageStore } from "@/lib/images/local";
+import { notifyMatches } from "@/lib/matching/match";
 import { createRequestSchema, pesewas } from "./schema";
 
 const DAY_MS = 86_400_000;
@@ -71,7 +72,12 @@ export async function createRequest(
     now,
   );
 
-  await (deps.onCreated ?? (async () => undefined))(request);
+  // A notification failure must never fail request creation.
+  try {
+    await (deps.onCreated ?? ((r) => notifyMatches(r.id)))(request);
+  } catch {
+    console.error(`onCreated hook failed for request ${request.id}`);
+  }
   return request;
 }
 
@@ -153,19 +159,30 @@ export type PublicRequestView = {
   createdAt: Date;
 };
 
-export async function getPublicRequest(id: string, now: Date = new Date()): Promise<PublicRequestView | null> {
-  const r = await prisma.request.findUnique({
-    where: { id },
-    include: {
-      category: { select: { slug: true, name: true } },
-      region: { select: { name: true } },
-      town: { select: { name: true } },
-      photos: { select: { path: true }, orderBy: { createdAt: "asc" } },
-      buyer: { select: { name: true } },
-      _count: { select: { offers: true } },
-    },
-  });
-  if (!r) return null;
+export const publicRequestSelect = {
+  id: true,
+  title: true,
+  description: true,
+  kind: true,
+  quantity: true,
+  budgetMinPesewas: true,
+  budgetMaxPesewas: true,
+  condition: true,
+  neededBy: true,
+  status: true,
+  expiresAt: true,
+  createdAt: true,
+  category: { select: { slug: true, name: true } },
+  region: { select: { name: true } },
+  town: { select: { name: true } },
+  photos: { select: { path: true }, orderBy: { createdAt: "asc" } },
+  buyer: { select: { name: true } },
+  _count: { select: { offers: true } },
+} satisfies Prisma.RequestSelect;
+
+export type PublicRequestRow = Prisma.RequestGetPayload<{ select: typeof publicRequestSelect }>;
+
+export function toPublicRequestView(r: PublicRequestRow, now: Date = new Date()): PublicRequestView {
   const store = new LocalImageStore();
   return {
     id: r.id,
@@ -186,6 +203,11 @@ export async function getPublicRequest(id: string, now: Date = new Date()): Prom
     offerCount: r._count.offers,
     createdAt: r.createdAt,
   };
+}
+
+export async function getPublicRequest(id: string, now: Date = new Date()): Promise<PublicRequestView | null> {
+  const r = await prisma.request.findUnique({ where: { id }, select: publicRequestSelect });
+  return r ? toPublicRequestView(r, now) : null;
 }
 
 export async function listMyRequests(buyerId: string) {
