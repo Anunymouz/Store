@@ -6,3 +6,340 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum Role {
+  BUYER
+  SELLER
+  IMPORTER
+}
+
+enum RequestKind {
+  RETAIL
+  WHOLESALE
+}
+
+enum Condition {
+  NEW
+  USED
+  ANY
+}
+
+enum NeededBy {
+  ASAP
+  THIS_WEEK
+  THIS_MONTH
+  FLEXIBLE
+}
+
+enum RequestStatus {
+  OPEN
+  FULFILLED
+  EXPIRED
+  CLOSED
+}
+
+enum ListingStatus {
+  ACTIVE
+  SOLD
+  REMOVED
+}
+
+enum Plan {
+  SELLER
+  IMPORTER
+}
+
+enum GrantSource {
+  COMPLIMENTARY
+  PAID
+}
+
+enum DemandEventType {
+  REQUEST_CREATED
+  SEARCH
+  LISTING_VIEW
+  LISTING_SAVE
+  OFFER_SENT
+  REQUEST_FULFILLED
+}
+
+model User {
+  id          String   @id @default(cuid())
+  phone       String   @unique // E.164: +233 followed by 9 digits
+  name        String?
+  primaryRole Role?
+  roles       Role[]
+  createdAt   DateTime @default(now())
+
+  sessions      Session[]
+  images        Image[]
+  coverage      SellerCoverage[]
+  requests      Request[]
+  offers        Offer[]
+  listings      Listing[]
+  buyerConvos   Conversation[]   @relation("ConversationBuyer")
+  sellerConvos  Conversation[]   @relation("ConversationSeller")
+  messages      Message[]
+  notifications Notification[]
+  planGrants    PlanGrant[]
+}
+
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  keywords  String[]
+  parentId  String?
+  sortOrder Int      @default(0)
+
+  parent   Category?        @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[]       @relation("CategoryTree")
+  coverage SellerCoverage[]
+  requests Request[]
+  listings Listing[]
+
+  @@index([parentId])
+}
+
+model Region {
+  id   String @id @default(cuid())
+  slug String @unique
+  name String
+
+  towns    Town[]
+  coverage SellerCoverage[]
+  requests Request[]
+  listings Listing[]
+}
+
+model Town {
+  id       String @id @default(cuid())
+  name     String
+  regionId String
+
+  region   Region    @relation(fields: [regionId], references: [id])
+  requests Request[]
+  listings Listing[]
+
+  @@unique([regionId, name])
+}
+
+/// One row per (user, category, region). regionId null = all regions.
+/// bulk = user accepts wholesale requests in that category.
+model SellerCoverage {
+  id         String  @id @default(cuid())
+  userId     String
+  categoryId String
+  regionId   String?
+  bulk       Boolean @default(false)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
+  region   Region?  @relation(fields: [regionId], references: [id])
+
+  // NULL regionId rows are covered by a partial unique index in the migration.
+  @@unique([userId, categoryId, regionId])
+  @@index([categoryId, regionId])
+}
+
+model Image {
+  id        String   @id @default(cuid())
+  ownerId   String
+  path      String
+  mime      String
+  bytes     Int
+  createdAt DateTime @default(now())
+
+  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  requests Request[] @relation("RequestPhotos")
+  offers   Offer[]   @relation("OfferPhotos")
+  listings Listing[] @relation("ListingPhotos")
+
+  @@index([ownerId])
+}
+
+model Request {
+  id                    String        @id @default(cuid())
+  buyerId               String
+  title                 String
+  description           String?
+  categoryId            String
+  kind                  RequestKind
+  quantity              Int           @default(1)
+  budgetMinPesewas      Int?
+  budgetMaxPesewas      Int?
+  regionId              String
+  townId                String?
+  condition             Condition
+  neededBy              NeededBy
+  status                RequestStatus @default(OPEN)
+  expiresAt             DateTime
+  fulfilledOfferId      String?       @unique
+  fulfilledPricePesewas Int?
+  createdAt             DateTime      @default(now())
+
+  buyer          User           @relation(fields: [buyerId], references: [id])
+  category       Category       @relation(fields: [categoryId], references: [id])
+  region         Region         @relation(fields: [regionId], references: [id])
+  town           Town?          @relation(fields: [townId], references: [id])
+  photos         Image[]        @relation("RequestPhotos")
+  offers         Offer[]        @relation("RequestOffers")
+  fulfilledOffer Offer?         @relation("FulfilledOffer", fields: [fulfilledOfferId], references: [id])
+  conversations  Conversation[]
+
+  @@index([status, categoryId, regionId])
+  @@index([buyerId])
+  @@index([expiresAt])
+}
+
+model Offer {
+  id           String   @id @default(cuid())
+  requestId    String
+  sellerId     String
+  pricePesewas Int
+  note         String
+  availability String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  request      Request  @relation("RequestOffers", fields: [requestId], references: [id], onDelete: Cascade)
+  seller       User     @relation(fields: [sellerId], references: [id])
+  photos       Image[]  @relation("OfferPhotos")
+  fulfilledFor Request? @relation("FulfilledOffer")
+
+  @@unique([requestId, sellerId])
+  @@index([sellerId, createdAt])
+}
+
+model Listing {
+  id           String                   @id @default(cuid())
+  sellerId     String
+  title        String
+  description  String
+  categoryId   String
+  pricePesewas Int
+  condition    Condition // NEW | USED only; enforced in service
+  regionId     String
+  townId       String?
+  status       ListingStatus            @default(ACTIVE)
+  createdAt    DateTime                 @default(now())
+  // Generated column + GIN index are defined in the migration SQL.
+  searchVector Unsupported("tsvector")?
+
+  seller        User           @relation(fields: [sellerId], references: [id])
+  category      Category       @relation(fields: [categoryId], references: [id])
+  region        Region         @relation(fields: [regionId], references: [id])
+  town          Town?          @relation(fields: [townId], references: [id])
+  photos        Image[]        @relation("ListingPhotos")
+  conversations Conversation[]
+
+  @@index([status, categoryId, regionId])
+  @@index([sellerId])
+  @@index([searchVector], type: Gin)
+}
+
+model Conversation {
+  id                    String    @id @default(cuid())
+  buyerId               String
+  sellerId              String
+  requestId             String?
+  listingId             String?
+  buyerContactSharedAt  DateTime?
+  sellerContactSharedAt DateTime?
+  createdAt             DateTime  @default(now())
+
+  buyer    User      @relation("ConversationBuyer", fields: [buyerId], references: [id])
+  seller   User      @relation("ConversationSeller", fields: [sellerId], references: [id])
+  request  Request?  @relation(fields: [requestId], references: [id])
+  listing  Listing?  @relation(fields: [listingId], references: [id])
+  messages Message[]
+
+  // NULLs are distinct in Postgres; the service layer must look up before create.
+  @@unique([buyerId, sellerId, requestId, listingId])
+  @@index([sellerId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id])
+
+  @@index([conversationId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model PlanGrant {
+  id        String      @id @default(cuid())
+  userId    String
+  plan      Plan
+  source    GrantSource
+  startsAt  DateTime
+  endsAt    DateTime
+  createdAt DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, endsAt])
+}
+
+model DemandEvent {
+  id              String          @id @default(cuid())
+  type            DemandEventType
+  actorKey        String
+  categoryId      String?
+  regionId        String?
+  query           String?
+  normalizedQuery String?
+  resultCount     Int?
+  requestId       String?
+  listingId       String?
+  kind            RequestKind?
+  quantity        Int?
+  pricePesewas    Int?
+  createdAt       DateTime        @default(now())
+
+  @@index([type, createdAt])
+  @@index([categoryId, createdAt])
+  @@index([actorKey, type, normalizedQuery, createdAt])
+}
