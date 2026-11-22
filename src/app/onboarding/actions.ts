@@ -30,7 +30,7 @@ export async function saveCoverage(formData: FormData): Promise<void> {
   const back = formData.get("errorPath") === "/seller/coverage" ? "/seller/coverage" : "/onboarding";
   const user = await requireUser(back);
   if (!user.roles.includes("SELLER") && !user.roles.includes("IMPORTER")) redirect("/");
-  const isImporter = user.primaryRole === "IMPORTER";
+  const isImporter = user.roles.includes("IMPORTER");
   const categoryIds = strs(formData, "category");
   if (categoryIds.length === 0) redirect(`${back}?error=no_category`);
 

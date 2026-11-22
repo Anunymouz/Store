@@ -25,7 +25,7 @@ async function Coverage({ searchParams }: { searchParams: PageProps<"/seller/cov
     prisma.region.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.sellerCoverage.findMany({ where: { userId: user.id }, select: { categoryId: true, regionId: true, bulk: true } }),
   ]);
-  const importer = user.primaryRole === "IMPORTER";
+  const importer = user.roles.includes("IMPORTER");
   return (
     <>
       <SellerNav current="coverage" />
