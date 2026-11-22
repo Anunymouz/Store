@@ -22,6 +22,7 @@ describe("isLikelyBot", () => {
     expect(isLikelyBot("Googlebot/2.1")).toBe(true);
     expect(isLikelyBot("WhatsApp/2.23")).toBe(true);
     expect(isLikelyBot("Mozilla/5.0 (iPhone)")).toBe(false);
+    expect(isLikelyBot("Mozilla/5.0 (Linux; Android 10; CUBOT_X30)")).toBe(false);
   });
 });
 

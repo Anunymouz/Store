@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { requireUser } from "@/lib/auth/guards";
@@ -73,7 +72,7 @@ export async function createRequestAction(_prev: RequestFormState, formData: For
       },
       new Date(),
       {},
-      { userAgent: (await headers()).get("user-agent") },
+      { userAgent: "server" }, // authenticated event: real users with odd UAs (e.g. "CUBOT") must still count
     );
     id = request.id;
   } catch (e) {

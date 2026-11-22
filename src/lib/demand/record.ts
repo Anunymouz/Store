@@ -27,7 +27,7 @@ export function normalizeQuery(q: string): string {
 
 export function isLikelyBot(userAgent: string | null): boolean {
   if (!userAgent || !userAgent.trim()) return true;
-  return /bot|crawler|spider|preview|facebookexternalhit|whatsapp/i.test(userAgent);
+  return /\bbot\b|bot\/|crawler|spider|preview|facebookexternalhit|whatsapp/i.test(userAgent);
 }
 
 export async function recordDemandEvent(
