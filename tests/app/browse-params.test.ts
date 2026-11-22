@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBrowseParams } from "@/lib/browse-params";
+import { browseHref, parseBrowseParams } from "@/lib/browse-params";
 
 describe("parseBrowseParams", () => {
   it("clamps page to 1..1000 and defaults to 1", () => {
@@ -29,5 +29,20 @@ describe("parseBrowseParams", () => {
     expect(parseBrowseParams({ q: "x".repeat(500) }).q).toHaveLength(100);
     expect(parseBrowseParams({ q: "   ", category: "" }).q).toBeUndefined();
     expect(parseBrowseParams({ category: "" }).categoryId).toBeUndefined();
+  });
+});
+
+describe("price filters and browseHref", () => {
+  it("parses min/max in cedis to pesewas and drops garbage", () => {
+    expect(parseBrowseParams({ min: "100", max: "2,500" })).toMatchObject({ minPricePesewas: 10000, maxPricePesewas: 250000 });
+    expect(parseBrowseParams({ min: "abc", max: "-4" }).minPricePesewas).toBeUndefined();
+    expect(parseBrowseParams({ max: "-4" }).maxPricePesewas).toBeUndefined();
+    expect(parseBrowseParams({ min: ["1"] }).minPricePesewas).toBeUndefined();
+  });
+  it("round-trips through browseHref", () => {
+    const p = parseBrowseParams({ q: "sofa", category: "c1", min: "10.5", max: "99", condition: "USED", page: "3" });
+    expect(parseBrowseParams(Object.fromEntries(new URL(browseHref("/listings", p), "http://x").searchParams))).toEqual(p);
+    expect(browseHref("/", parseBrowseParams({}))).toBe("/");
+    expect(browseHref("/listings", p, { page: 1 })).not.toContain("page=");
   });
 });

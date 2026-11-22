@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { Button } from "@/components/Button";
+import { Select } from "@/components/Select";
+import type { BrowseParams } from "@/lib/browse-params";
+
+type Option = { id: string; name: string };
+
+const input = "min-h-11 w-full min-w-0 rounded-lg border border-teal/40 bg-white px-3 text-ink";
+
+/** GET form over the same params the home page reads. `idPrefix` keeps ids unique when rendered twice (sidebar + sheet). */
+export function FilterForm({
+  idPrefix,
+  params,
+  categories,
+  regions,
+}: {
+  idPrefix: string;
+  params: BrowseParams;
+  categories: Option[];
+  regions: Option[];
+}) {
+  const cedis = (p?: number) => (p === undefined ? "" : String(p / 100));
+  return (
+    <form action="/listings" method="get" className="flex flex-col gap-3">
+      {params.q ? <input type="hidden" name="q" value={params.q} /> : null}
+      <Select label="Category" id={`${idPrefix}-category`} name="category" defaultValue={params.categoryId ?? ""}>
+        <option value="">All categories</option>
+        {categories.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </Select>
+      <Select label="Region" id={`${idPrefix}-region`} name="region" defaultValue={params.regionId ?? ""}>
+        <option value="">All regions</option>
+        {regions.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.name}
+          </option>
+        ))}
+      </Select>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 font-bold">Price (GH₵)</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <input aria-label="Minimum price" name="min" inputMode="decimal" placeholder="Min" defaultValue={cedis(params.minPricePesewas)} className={input} />
+          <input aria-label="Maximum price" name="max" inputMode="decimal" placeholder="Max" defaultValue={cedis(params.maxPricePesewas)} className={input} />
+        </div>
+      </fieldset>
+      <Select label="Condition" id={`${idPrefix}-condition`} name="condition" defaultValue={params.condition ?? ""}>
+        <option value="">New or used</option>
+        <option value="NEW">New</option>
+        <option value="USED">Used</option>
+      </Select>
+      <Button type="submit">Show results</Button>
+      <Link href={params.q ? `/listings?q=${encodeURIComponent(params.q)}` : "/listings"} className="flex min-h-11 items-center justify-center font-bold text-teal underline">
+        Clear filters
+      </Link>
+    </form>
+  );
+}

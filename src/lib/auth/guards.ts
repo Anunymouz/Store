@@ -15,6 +15,16 @@ export async function requireRole(role: Role, next?: string): Promise<User> {
   return user;
 }
 
+/**
+ * Seller pages: SELLER or IMPORTER only. Signed-out users go to /login; users with no primary role
+ * go to /onboarding; everyone else (buyers) goes home.
+ */
+export async function requireSeller(next?: string): Promise<User> {
+  const user = await requireUser(next);
+  if (user.roles.includes("SELLER") || user.roles.includes("IMPORTER")) return user;
+  redirect(user.primaryRole ? "/" : "/onboarding");
+}
+
 /** Only same-site relative paths are allowed as post-login targets (no open redirects, no /login loops). */
 export function safeNext(value: unknown): string | null {
   if (typeof value !== "string") return null;

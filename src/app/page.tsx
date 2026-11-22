@@ -5,24 +5,14 @@ import { Suspense } from "react";
 import { ListingTile } from "@/components/ListingTile";
 import { RequestBanner } from "@/components/RequestBanner";
 import { RequestTile } from "@/components/RequestTile";
-import { parseBrowseParams, type BrowseParams } from "@/lib/browse-params";
+import { browseHref, parseBrowseParams, type BrowseParams } from "@/lib/browse-params";
 import { prisma } from "@/lib/db";
 import { searchListings } from "@/lib/listings/service";
 import { listRecentOpenRequests } from "@/lib/requests/service";
 
 const chip = "flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm";
 
-function hrefFor(p: BrowseParams, over: Partial<{ categoryId: string; page: number }>) {
-  const q = new URLSearchParams();
-  const merged = { ...p, ...over };
-  if (merged.q) q.set("q", merged.q);
-  if (merged.categoryId) q.set("category", merged.categoryId);
-  if (merged.regionId) q.set("region", merged.regionId);
-  if (merged.condition) q.set("condition", merged.condition);
-  if (merged.page > 1) q.set("page", String(merged.page));
-  const s = q.toString();
-  return s ? `/?${s}` : "/";
-}
+const hrefFor = (p: BrowseParams, over: Partial<{ categoryId: string; page: number }>) => browseHref("/", p, over);
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -96,6 +86,10 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["sea
         ) : (
           <h1 className="text-xl font-bold text-teal">Fresh listings</h1>
         )}
+
+        <Link href={browseHref("/listings", { ...params, page: 1 })} className="flex min-h-11 w-fit items-center font-bold text-teal underline">
+          Filter by price, region or condition
+        </Link>
 
         {showBanner ? <RequestBanner title={params.q} /> : null}
 

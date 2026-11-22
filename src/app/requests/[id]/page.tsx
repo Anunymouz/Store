@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { currentUser } from "@/lib/auth/session";
+import { formatPesewas } from "@/lib/money";
 import { prisma } from "@/lib/db";
 import { listOffersForRequest } from "@/lib/offers/service";
 import { getPublicRequest } from "@/lib/requests/service";
 import { buildRequestMetadata } from "./metadata";
+import { OfferForm } from "./offer-form";
 import { OwnerPanel } from "./owner-panel";
 import { RequestSummary } from "./request-summary";
 
@@ -61,6 +64,12 @@ async function RequestContent({
   const owner = user ? await prisma.request.findUnique({ where: { id }, select: { buyerId: true } }) : null;
   const isOwner = Boolean(user && owner && owner.buyerId === user.id);
   const offers = isOwner && user ? await listOffersForRequest(id, user.id) : [];
+  const isSeller = Boolean(user && (user.roles.includes("SELLER") || user.roles.includes("IMPORTER")));
+  const canOffer = !isOwner && isSeller;
+  // For a non-owner this returns only their own offer.
+  const myOffer = canOffer && user ? (await listOffersForRequest(id, user.id))[0] : undefined;
+  const isOpen = request.status === "OPEN";
+  const offerNotice = sp.offer === "sent" ? "Offer sent. The buyer has been notified." : sp.offer === "updated" ? "Offer updated." : undefined;
   const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
 
   return (
@@ -72,6 +81,61 @@ async function RequestContent({
       ) : null}
       <RequestSummary request={request} shareUrl={`${await baseUrl()}/requests/${id}`} />
       {isOwner ? <OwnerPanel request={request} offers={offers} /> : null}
+      {!user && isOpen ? (
+        <p className="rounded-xl bg-white p-4">
+          Do you sell this?{" "}
+          <Link href={`/login?next=${encodeURIComponent(`/requests/${id}`)}`} className="font-bold text-teal underline">
+            Sign in to make an offer
+          </Link>
+        </p>
+      ) : null}
+      {canOffer && (myOffer || isOpen) ? (
+        <section aria-label="Your offer" className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm">
+          {offerNotice ? (
+            <p role="status" className="rounded-lg bg-mint p-3 font-bold">
+              {offerNotice}
+            </p>
+          ) : null}
+          {myOffer ? (
+            <>
+              <div className="flex min-w-0 flex-col gap-1">
+                <h2 className="text-xl font-bold text-teal">Your offer: {formatPesewas(myOffer.pricePesewas)}</h2>
+                <p className="break-words">{myOffer.note}</p>
+                <p className="text-sm text-muted">Available: {myOffer.availability}</p>
+                {myOffer.photos.length > 0 ? (
+                  <ul className="flex gap-1 overflow-x-auto">
+                    {myOffer.photos.map((p) => (
+                      <li key={p.url} className="shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.url} alt="" className="h-20 w-20 rounded object-cover" />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+              {isOpen ? (
+                <>
+                  <h3 className="font-bold">Edit your offer</h3>
+                  <OfferForm
+                    requestId={id}
+                    existing={{
+                      id: myOffer.id,
+                      price: String(myOffer.pricePesewas / 100),
+                      note: myOffer.note,
+                      availability: myOffer.availability,
+                    }}
+                  />
+                </>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <h2 className="text-xl font-bold text-teal">Make an offer</h2>
+              <OfferForm requestId={id} />
+            </>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

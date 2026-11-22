@@ -6,7 +6,7 @@ import { LocalImageStore } from "@/lib/images/local";
 import { pesewas } from "@/lib/requests/schema";
 import { recordDemandEvent } from "@/lib/demand/record";
 
-const PAGE_SIZE = 24;
+export const PAGE_SIZE = 24;
 
 const fields = z.object({
   title: z.string().trim().min(3).max(120),
