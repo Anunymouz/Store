@@ -55,18 +55,24 @@ export async function verifyOtp(
   if (otp.expiresAt <= now) return { ok: false, reason: "expired" };
   if (otp.attempts >= OTP_MAX_ATTEMPTS) return { ok: false, reason: "too_many_attempts" };
 
-  const expected = Buffer.from(otp.codeHash, "hex");
-  if (!timingSafeEqual(expected, hashCode(code))) {
-    await prisma.otpCode.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
-    return { ok: false, reason: "invalid" };
-  }
+  // Atomically reserve an attempt before comparing, so concurrent guesses cannot exceed the limit.
+  const reserved = await prisma.otpCode.updateMany({
+    where: { id: otp.id, consumedAt: null, attempts: { lt: OTP_MAX_ATTEMPTS } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (reserved.count === 0) return { ok: false, reason: "too_many_attempts" };
 
-  // Atomic consume: only one concurrent verify can win.
-  const consumed = await prisma.otpCode.updateMany({
+  const expected = Buffer.from(otp.codeHash, "hex");
+  if (!timingSafeEqual(expected, hashCode(code))) return { ok: false, reason: "invalid" };
+
+  // Atomic consume: only one concurrent verify can win (guard on the matched row).
+  const matched = await prisma.otpCode.updateMany({
     where: { id: otp.id, consumedAt: null },
     data: { consumedAt: now },
   });
-  if (consumed.count === 0) return { ok: false, reason: "invalid" };
+  if (matched.count === 0) return { ok: false, reason: "invalid" };
+  // Invalidate any other outstanding codes for this phone (superseded SMS must not log in).
+  await prisma.otpCode.updateMany({ where: { phone, consumedAt: null }, data: { consumedAt: now } });
 
   const existing = await prisma.user.findUnique({ where: { phone } });
   if (existing) return { ok: true, userId: existing.id, isNew: false };

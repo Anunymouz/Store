@@ -91,4 +91,29 @@ describe("otp", () => {
       (process.env as Record<string, string | undefined>).NODE_ENV = prev.n;
     }
   });
+
+  it("invalidates earlier outstanding codes once a later one is verified", async () => {
+    const prev = process.env.OTP_TEST_MODE;
+    delete process.env.OTP_TEST_MODE;
+    try {
+      await requestOtp(PHONE, sms, T0);
+      await requestOtp(PHONE, sms, min(2));
+      const [a, b] = [codeFrom(sms, 0), codeFrom(sms, 1)];
+      expect((await verifyOtp(PHONE, b, min(3))).ok).toBe(true);
+      expect((await verifyOtp(PHONE, a, min(4))).ok).toBe(false);
+    } finally {
+      if (prev !== undefined) process.env.OTP_TEST_MODE = prev;
+    }
+  });
+
+  it("caps attempts under concurrent wrong guesses", async () => {
+    await requestOtp(PHONE, sms, T0);
+    const right = codeFrom(sms);
+    const wrong = right === "111111" ? "222222" : "111111";
+    const results = await Promise.all(Array.from({ length: 10 }, () => verifyOtp(PHONE, wrong, min(1))));
+    expect(results.filter((r) => !r.ok && r.reason === "invalid")).toHaveLength(5);
+    expect(results.filter((r) => !r.ok && r.reason === "too_many_attempts")).toHaveLength(5);
+    expect((await prisma.otpCode.findFirstOrThrow()).attempts).toBe(5);
+    expect(await verifyOtp(PHONE, right, min(1))).toEqual({ ok: false, reason: "too_many_attempts" });
+  });
 });
