@@ -134,20 +134,25 @@ export async function createOffer(
     throw e;
   }
 
-  await recordDemandEvent(
-    {
-      type: "OFFER_SENT",
-      actorKey: sellerId,
-      userAgent: "server",
-      requestId,
-      categoryId: request.categoryId,
-      regionId: request.regionId,
-      kind: request.kind,
-      quantity: request.quantity,
-      pricePesewas: v.pricePesewas,
-    },
-    now,
-  );
+  // Best-effort: the offer is already committed, so a failure here must not fail createOffer.
+  try {
+    await recordDemandEvent(
+      {
+        type: "OFFER_SENT",
+        actorKey: sellerId,
+        userAgent: "server",
+        requestId,
+        categoryId: request.categoryId,
+        regionId: request.regionId,
+        kind: request.kind,
+        quantity: request.quantity,
+        pricePesewas: v.pricePesewas,
+      },
+      now,
+    );
+  } catch (e) {
+    console.error("demand recording failed (OFFER_SENT)", e);
+  }
   return offer;
 }
 

@@ -94,7 +94,7 @@ describe("notifyMatches", () => {
     const r = await createRequest(buyerId, input, NOW, { onCreated: boom });
     expect(boom).toHaveBeenCalled();
     expect(await prisma.request.findUnique({ where: { id: r.id } })).not.toBeNull();
-    expect(spy).toHaveBeenCalledWith(expect.stringContaining(r.id));
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining(r.id), expect.objectContaining({ message: "boom" }));
     spy.mockRestore();
   });
 
@@ -105,8 +105,7 @@ describe("notifyMatches", () => {
     const input = { title: "Sofa", categoryId, kind: "RETAIL", quantity: 1, regionId: ashanti, condition: "NEW", neededBy: "ASAP" };
     const r = await createRequest(buyerId, input, NOW);
     expect(await prisma.request.findUnique({ where: { id: r.id } })).not.toBeNull();
-    expect(spy).toHaveBeenCalledWith(expect.stringContaining(r.id));
-    expect(spy.mock.calls.flat().join(" ")).not.toContain("db down");
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining(r.id), expect.objectContaining({ message: "db down" }));
     failing.mockRestore(); spy.mockRestore();
   });
 });

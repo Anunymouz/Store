@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/db";
 import { grantPlan } from "@/lib/entitlements";
 import {
@@ -44,6 +44,20 @@ describe("createOffer", () => {
     expect(n[0].userId).toBe(buyerId);
     const ev = await prisma.demandEvent.findMany({ where: { type: "OFFER_SENT" } });
     expect(ev[0]).toMatchObject({ actorKey: sellerId, requestId: r.id, categoryId, regionId, kind: "RETAIL", quantity: 2, pricePesewas: 150000 });
+  });
+
+  it("still returns the committed offer when demand recording fails", async () => {
+    const r = await mkRequest();
+    const spy = vi.spyOn(prisma.demandEvent, "create").mockRejectedValue(new Error("db hiccup"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const o = await createOffer(sellerId, r.id, input, NOW);
+      expect(await prisma.offer.findUnique({ where: { id: o.id } })).not.toBeNull();
+      expect(err).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+      err.mockRestore();
+    }
   });
 
   it("caps free sellers at 5 per UTC day and resets at 00:00 UTC", async () => {

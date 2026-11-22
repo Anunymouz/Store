@@ -75,8 +75,8 @@ export async function createRequest(
   // A notification failure must never fail request creation.
   try {
     await (deps.onCreated ?? ((r) => notifyMatches(r.id)))(request);
-  } catch {
-    console.error(`onCreated hook failed for request ${request.id}`);
+  } catch (e) {
+    console.error(`onCreated hook failed for request ${request.id}`, e);
   }
   return request;
 }
