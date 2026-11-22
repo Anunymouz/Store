@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { lookup } from "@/lib/lookup";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -70,7 +71,7 @@ async function RequestContent({
   const myOffer = canOffer && user ? (await listOffersForRequest(id, user.id))[0] : undefined;
   const isOpen = request.status === "OPEN";
   const offerNotice = sp.offer === "sent" ? "Offer sent. The buyer has been notified." : sp.offer === "updated" ? "Offer updated." : undefined;
-  const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
+  const error = lookup(ERRORS, sp.error);
 
   return (
     <div className="flex flex-col gap-6">

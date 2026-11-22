@@ -1,4 +1,5 @@
 import { parseCedisToPesewas } from "@/lib/money";
+import { pesewas } from "@/lib/requests/schema";
 
 export type RawParams = Record<string, string | string[] | undefined>;
 
@@ -21,7 +22,8 @@ const str = (v: string | string[] | undefined, max: number): string | undefined 
 const price = (v: string | string[] | undefined): number | undefined => {
   const t = str(v, 20);
   const p = t ? parseCedisToPesewas(t) : null;
-  return p === null || p === undefined ? undefined : p;
+  // Out-of-range values are dropped (same bound as stored prices) before they reach SQL.
+  return p !== null && p !== undefined && pesewas.safeParse(p).success ? p : undefined;
 };
 
 /** Sanitises URL params for the home / search page; anything unexpected is dropped. */
@@ -29,13 +31,18 @@ export function parseBrowseParams(sp: RawParams): BrowseParams {
   const n = typeof sp.page === "string" ? Math.floor(Number(sp.page)) : 1;
   const page = Number.isFinite(n) ? Math.min(1000, Math.max(1, n)) : 1;
   const condition = sp.condition === "NEW" || sp.condition === "USED" ? sp.condition : undefined;
+  let minPricePesewas = price(sp.min);
+  let maxPricePesewas = price(sp.max);
+  if (minPricePesewas !== undefined && maxPricePesewas !== undefined && minPricePesewas > maxPricePesewas) {
+    [minPricePesewas, maxPricePesewas] = [maxPricePesewas, minPricePesewas];
+  }
   return {
     q: str(sp.q, 100),
     categoryId: str(sp.category, 64),
     regionId: str(sp.region, 64),
     condition,
-    minPricePesewas: price(sp.min),
-    maxPricePesewas: price(sp.max),
+    minPricePesewas,
+    maxPricePesewas,
     page,
   };
 }

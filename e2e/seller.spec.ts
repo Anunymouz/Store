@@ -167,3 +167,24 @@ for (const width of [360, 768, 1440]) {
     await ctx.close();
   });
 }
+
+test("hostile query params render a normal page", async ({ page }) => {
+  const requestId = await seedFurnitureRequest(`Param test ${tag()}`);
+  const listing = await db.listing.findFirstOrThrow({ where: { status: "ACTIVE" }, select: { id: true } }).catch(async () => {
+    const [seller, category, region] = await Promise.all([
+      db.user.create({ data: { phone: `+233${newPhone().slice(1)}`, name: "Param Seller", roles: ["SELLER"], primaryRole: "SELLER" } }),
+      db.category.findFirstOrThrow({ where: { slug: "furniture" } }),
+      db.region.findFirstOrThrow({ where: { name: "Ashanti" } }),
+    ]);
+    return db.listing.create({ data: { sellerId: seller.id, title: "Param chair", description: "", categoryId: category.id, pricePesewas: 1000, condition: "NEW", regionId: region.id }, select: { id: true } });
+  });
+  for (const url of ["/listings?max=99999999999", "/?min=9999999999k", "/listings?min=500&max=100"]) {
+    expect((await page.goto(url))?.status(), url).toBe(200);
+  }
+  for (const url of [`/listings/${listing.id}?error=constructor`, `/requests/${requestId}?error=constructor`]) {
+    const res = await page.goto(url);
+    expect(res?.status(), url).toBe(200);
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("function");
+  }
+});

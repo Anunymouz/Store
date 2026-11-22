@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { lookup } from "@/lib/lookup";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Button } from "@/components/Button";
@@ -41,7 +42,7 @@ async function MyListings({ searchParams }: { searchParams: PageProps<"/seller/l
   await connection();
   const user = await requireSeller("/seller/listings");
   const sp = await searchParams;
-  const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
+  const error = lookup(ERRORS, sp.error);
   const listings = await prisma.listing.findMany({
     where: { sellerId: user.id, status: { not: "REMOVED" } },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],

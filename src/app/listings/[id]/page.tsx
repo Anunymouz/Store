@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { lookup } from "@/lib/lookup";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -42,7 +43,7 @@ async function ListingContent({
   const sold = listing.status === "SOLD";
   const isOwner = user?.id === listing.seller.id;
   const place = [listing.town?.name, listing.region.name].filter(Boolean).join(", ");
-  const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
+  const error = lookup(ERRORS, sp.error);
   const facts: [string, string][] = [
     ["Condition", CONDITION_LABEL[listing.condition]],
     ["Category", listing.category.name],

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { lookup } from "@/lib/lookup";
 import Link from "next/link";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
@@ -20,7 +21,7 @@ export default function VerifyPage({ searchParams }: PageProps<"/login/verify">)
 async function VerifyForm({ searchParams }: { searchParams: PageProps<"/login/verify">["searchParams"] }) {
   const sp = await searchParams;
   const phone = typeof sp.phone === "string" ? sp.phone : "";
-  const error = typeof sp.error === "string" ? LOGIN_ERRORS[sp.error] : undefined;
+  const error = lookup(LOGIN_ERRORS, sp.error);
   const next = safeNext(sp.next);
   const back = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   return (

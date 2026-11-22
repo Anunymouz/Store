@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { lookup } from "@/lib/lookup";
 import { COVERAGE_ERRORS, CoverageForm } from "@/components/CoverageForm";
 import { SellerNav } from "@/components/SellerNav";
 import { saveCoverage } from "@/app/onboarding/actions";
@@ -18,7 +19,7 @@ export default function CoveragePage({ searchParams }: PageProps<"/seller/covera
 async function Coverage({ searchParams }: { searchParams: PageProps<"/seller/coverage">["searchParams"] }) {
   const user = await requireSeller("/seller/coverage");
   const sp = await searchParams;
-  const error = typeof sp.error === "string" ? COVERAGE_ERRORS[sp.error] : undefined;
+  const error = lookup(COVERAGE_ERRORS, sp.error);
   const [categories, regions, rows] = await Promise.all([
     prisma.category.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
     prisma.region.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),

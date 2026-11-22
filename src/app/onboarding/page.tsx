@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { lookup } from "@/lib/lookup";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/Button";
 import { COVERAGE_ERRORS, CoverageForm } from "@/components/CoverageForm";
@@ -27,7 +28,7 @@ export default function OnboardingPage({ searchParams }: PageProps<"/onboarding"
 async function Onboarding({ searchParams }: { searchParams: PageProps<"/onboarding">["searchParams"] }) {
   const user = await requireUser("/onboarding");
   const sp = await searchParams;
-  const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
+  const error = lookup(ERRORS, sp.error);
   const alert = error ? (
     <p role="alert" className="rounded-lg bg-white p-3 font-bold text-ink ring-2 ring-amber">
       {error}

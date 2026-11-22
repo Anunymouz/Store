@@ -46,3 +46,17 @@ describe("price filters and browseHref", () => {
     expect(browseHref("/listings", p, { page: 1 })).not.toContain("page=");
   });
 });
+
+describe("price bounds", () => {
+  it("drops values above the stored-price maximum", () => {
+    expect(parseBrowseParams({ max: "99999999999" }).maxPricePesewas).toBeUndefined();
+    expect(parseBrowseParams({ min: "9999999999k" }).minPricePesewas).toBeUndefined();
+    expect(parseBrowseParams({ max: "10000000" }).maxPricePesewas).toBe(10_000_000_00);
+    expect(parseBrowseParams({ max: "10000000.01" }).maxPricePesewas).toBeUndefined();
+  });
+  it("swaps min and max when reversed", () => {
+    const p = parseBrowseParams({ min: "500", max: "100" });
+    expect(p.minPricePesewas).toBe(10000);
+    expect(p.maxPricePesewas).toBe(50000);
+  });
+});

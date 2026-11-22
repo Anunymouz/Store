@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { lookup } from "@/lib/lookup";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { safeNext } from "@/lib/auth/guards";
@@ -19,7 +20,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 
 async function LoginForm({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const sp = await searchParams;
-  const error = typeof sp.error === "string" ? LOGIN_ERRORS[sp.error] : undefined;
+  const error = lookup(LOGIN_ERRORS, sp.error);
   const next = safeNext(sp.next);
   return (
     <form action={requestCode} className="flex flex-col gap-4">
