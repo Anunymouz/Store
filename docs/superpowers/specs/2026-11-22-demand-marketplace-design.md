@@ -1,7 +1,7 @@
 # Demand Marketplace — Design (v1)
 
 *Working name: none yet. "The platform" below.*
-*Date: 2026-11-22. Status: draft for approval.*
+*Date: 2026-11-22. Status: ready for founder approval.*
 
 ## 1. What this is, and why
 
@@ -58,8 +58,30 @@ At signup a user picks a **primary role**; one account can add other roles later
 | Role | Can do | Pays |
 |---|---|---|
 | **Buyer** | Browse/search listings; post requests (retail or wholesale); receive offers; chat; rate sellers. | Free |
-| **Seller** (local) | Everything a buyer can; post listings; see matching **retail** requests (and wholesale requests if they opt in to bulk); send offers (capped per day when free). Dashboard locked until subscribed. | Free; subscription unlocks dashboard + higher/unlimited daily offer cap |
-| **Importer** | Everything a seller can; sees **wholesale/bulk** requests; full demand dashboard. | Subscription required |
+| **Seller** (local) | Everything a buyer can; post listings; alerted to matching **retail** requests (and wholesale requests if they opt in to bulk); send offers (capped per day when free). | Free to join. **Seller plan** unlocks the seller dashboard, instant alerts, higher/unlimited offer cap |
+| **Importer** | Everything a seller can; alerted to **wholesale/bulk** requests; send offers (same free daily cap). | Free to join. **Importer plan** unlocks the full dashboard, instant alerts, higher/unlimited offer cap |
+
+"Importer" is a self-declared role in v1 (no verification gate). Importers can
+join and answer wholesale requests **without paying**, so wholesale buyers are
+never posting into silence; the subscription is for the dashboard and perks.
+
+### 3.1 Subscription plans
+| | Seller plan (cheaper) | Importer plan |
+|---|---|---|
+| Dashboard scope | Only the categories and regions the seller serves | All categories and regions |
+| Data | Retail demand | Retail **and** wholesale demand |
+| Export (Excel/CSV) | No | Yes |
+| Demand alerts ("notify me when X passes N") | No | Yes |
+| Alerts for new requests | Instant | Instant |
+| Daily offer cap | Higher/unlimited | Higher/unlimited |
+
+Prices are the founder's to set.
+
+### 3.2 Early-member free period
+At launch the dashboard is **free for early members** (the founder's brother,
+his trader circle, and early sign-ups) for the first **2–3 months** while data
+builds up. Charging starts after that. The system needs a way to grant
+complimentary plan access per account with an end date.
 
 ## 4. Core flows
 
@@ -75,8 +97,17 @@ Buyer's phone number is never shown on the request.
 - Wholesale/Bulk requests → importers who serve that category, plus sellers who
   opted in to bulk for that category. Region matching is looser for wholesale
   (importers are often national) — builder's call on exact rule.
-- Matched sellers get an alert (WhatsApp or SMS, plus in-app). Alert frequency
-  controls (instant / digest) so sellers aren't spammed.
+- Matching decides **who gets alerted**, not who may respond: any logged-in
+  seller or importer can send an offer on any open request.
+- **Alerts are tiered to control messaging cost:** free sellers/importers get
+  in-app alerts plus **one WhatsApp (or SMS fallback) digest per day**;
+  subscribers get **instant** WhatsApp/SMS alerts. Sellers can lower frequency.
+
+### 4.2.1 Request visibility
+Each request has a **public page** (shareable on WhatsApp, indexable by search
+engines) showing the item, details, photos, quantity, budget, and **town/region
+only**. The buyer's name is shown at most as a first name; phone/WhatsApp is never
+shown. Buyers can mark a request private (visible only to logged-in sellers/importers) — builder's call whether v1 needs that toggle.
 
 ### 4.3 Offers and contact
 1. A seller sends an **offer**: price, photos, short note, availability.
@@ -93,9 +124,9 @@ region/town. Buyers search/filter by category, region, price, condition.
 Buyers contact sellers through the same in-app chat.
 
 ### 4.5 Subscriptions
-Sellers and importers subscribe (monthly; plan names/prices TBD by founder)
-via Paystack (MoMo + card). Subscription unlocks the dashboard and raises the
-offer cap. Importer and seller plans may be priced differently.
+Sellers and importers subscribe monthly to the Seller plan or Importer plan
+(section 3.1) via Paystack (MoMo + card). Prices TBD by founder. Admins can grant
+complimentary access with an end date (section 3.2).
 
 ## 5. The demand dashboard (paid, v1 — rich)
 
@@ -134,8 +165,11 @@ it must be good enough that top-demand lists are meaningful.
 
 ## 6. Trust and safety
 - Phone number verification (OTP) for every account.
-- Optional **Ghana Card** verification → "Verified" badge. Paid subscribers
-  (who contact buyers) should be verified — exact enforcement is builder/founder call.
+- Optional **Ghana Card** verification → "Verified" badge. v1 is **manual**: the
+  user uploads a photo of the card (and a selfie), an admin reviews it in the
+  admin panel. ID images stored securely with restricted access and deleted or
+  minimised after review. Not required to subscribe or to send offers in v1.
+  Automated (NIA/identity-provider) checks later.
 - Ratings after fulfilment; report and block on offers, chats and listings.
 - Admin tools: review reports, remove content, suspend accounts.
 
@@ -174,7 +208,12 @@ Left to the builder:
 - Exact item-grouping method (5.4), request expiry, alert batching.
 - Admin panel shape.
 
-## 10. Launch plan
+## 10. Launch plan and build order
+- **Build order:** the request/offer/listing side ships first, and **every demand
+  signal is logged from day one** (section 5.1). The full dashboard follows
+  within v1; because early members get it free (3.2), it can land shortly after
+  marketplace launch without breaking a promise to paying customers. Billing
+  must be live before the free period ends.
 - First sellers/importers: the founder's brother and his trader friends.
 - Launch narrowly in the categories they actually deal in, so every request gets answered; grow buyers via WhatsApp sharing of requests and listings.
 - Expand categories and recruit sellers by category as demand data shows where gaps are.
@@ -185,5 +224,14 @@ native apps; paid boosts; deeper analytics (forecasting); expansion beyond Ghana
 
 ## 12. Open items for the founder
 - Platform name and brand.
-- Subscription prices and plan tiers.
+- Subscription prices for the Seller and Importer plans.
 - Exact free daily offer cap.
+- Target launch date.
+
+## 13. Calls made by Claude (founder to check)
+- Requests have public, shareable pages (town-level location, no contact details).
+- Any seller/importer may offer on any request; matching only controls alerts.
+- Free accounts: in-app alerts + one WhatsApp/SMS digest per day; subscribers: instant.
+- Ghana Card verification is manual and optional in v1.
+- "Importer" is self-declared in v1.
+- Requests side ships first with full signal logging; dashboard follows within v1.
