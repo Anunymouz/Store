@@ -115,14 +115,16 @@ export async function searchListings(
   actor: Actor,
 ): Promise<{ items: ListingCard[]; total: number }> {
   const q = params.q?.trim() ?? "";
-  const page = Math.max(1, Math.floor(params.page ?? 1));
+  const page = Number.isFinite(params.page) ? Math.max(1, Math.floor(params.page as number)) : 1;
+  const minPrice = Number.isFinite(params.minPricePesewas) ? Math.floor(params.minPricePesewas as number) : undefined;
+  const maxPrice = Number.isFinite(params.maxPricePesewas) ? Math.floor(params.maxPricePesewas as number) : undefined;
 
   const conds: Prisma.Sql[] = [Prisma.sql`"status" = 'ACTIVE'`];
   if (q) conds.push(Prisma.sql`"searchVector" @@ websearch_to_tsquery('simple', ${q})`);
   if (params.categoryId) conds.push(Prisma.sql`"categoryId" = ${params.categoryId}`);
   if (params.regionId) conds.push(Prisma.sql`"regionId" = ${params.regionId}`);
-  if (params.minPricePesewas !== undefined) conds.push(Prisma.sql`"pricePesewas" >= ${params.minPricePesewas}`);
-  if (params.maxPricePesewas !== undefined) conds.push(Prisma.sql`"pricePesewas" <= ${params.maxPricePesewas}`);
+  if (minPrice !== undefined) conds.push(Prisma.sql`"pricePesewas" >= ${minPrice}`);
+  if (maxPrice !== undefined) conds.push(Prisma.sql`"pricePesewas" <= ${maxPrice}`);
   if (params.condition) conds.push(Prisma.sql`"condition" = ${params.condition}::"Condition"`);
   const where = Prisma.join(conds, " AND ");
   const order = q

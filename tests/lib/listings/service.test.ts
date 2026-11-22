@@ -11,7 +11,7 @@ let sellerId: string, otherId: string, buyerId: string, categoryId: string, regi
 
 const base = () => ({
   title: "Grey 3-seater Sofa", description: "Comfortable fabric sofa", categoryId,
-  pricePesewas: 150000, condition: "USED", regionId,
+  pricePesewas: 150000, condition: "USED" as const, regionId,
 });
 
 beforeEach(async () => {
@@ -49,7 +49,7 @@ describe("createListing", () => {
   it("only accepts photos owned by the seller", async () => {
     const mine = await prisma.image.create({ data: { ownerId: sellerId, path: "a.jpg", mime: "image/jpeg", bytes: 1 } });
     const theirs = await prisma.image.create({ data: { ownerId: otherId, path: "b.jpg", mime: "image/jpeg", bytes: 1 } });
-    expect(await err(createListing(sellerId, { ...base(), photoIds: [mine.id, theirs.id] }))).not.toBe("ok");
+    expect(await err(createListing(sellerId, { ...base(), photoIds: [mine.id, theirs.id] }))).toBe("invalid_photos");
     const l = await createListing(sellerId, { ...base(), photoIds: [mine.id] });
     const card = await searchListings({}, actor);
     expect(card.items.find((i) => i.id === l.id)?.photoUrl).toContain("a.jpg");
@@ -129,10 +129,30 @@ describe("searchListings", () => {
     expect(await prisma.demandEvent.count({ where: { type: "SEARCH" } })).toBe(2);
   });
   it("ranks the better match first", async () => {
-    await createListing(sellerId, { ...base(), title: "Table", description: "a sofa sits near it" });
-    const best = await createListing(sellerId, { ...base(), title: "Sofa sofa", description: "sofa" });
+    // Better match is OLDER, so recency tie-break would put the weaker one first.
+    const best = await prisma.listing.create({ data: { ...base(), sellerId, title: "Sofa sofa", description: "sofa", createdAt: new Date("2026-01-01") } });
+    await prisma.listing.create({ data: { ...base(), sellerId, title: "Table", description: "a sofa sits near it with many other words here", createdAt: new Date("2026-06-01") } });
     const r = await searchListings({ q: "sofa" }, actor);
+    expect(r.items).toHaveLength(2);
     expect(r.items[0].id).toBe(best.id);
+  });
+  it("does not throw on malformed queries", async () => {
+    await createListing(sellerId, base());
+    for (const q of ["'); drop", "!!!", "&|"]) {
+      const r = await searchListings({ q }, actor);
+      expect(r.total).toBe(0);
+      expect(r.items).toEqual([]);
+    }
+    await expect(searchListings({ q: "sofa & | !" }, actor)).resolves.toBeDefined();
+    expect(await prisma.listing.count()).toBe(1);
+  });
+  it("ignores non-finite page and price bounds", async () => {
+    await createListing(sellerId, base());
+    for (const v of [NaN, Infinity, -Infinity]) {
+      const r = await searchListings({ page: v, minPricePesewas: v, maxPricePesewas: v }, actor);
+      expect(r.total).toBe(1);
+      expect(r.items).toHaveLength(1);
+    }
   });
 });
 
