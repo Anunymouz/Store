@@ -37,7 +37,11 @@ async function ListingContent({
   const { id } = await params;
   const sp = await searchParams;
   const [jar, hdrs, user] = [await cookies(), await headers(), await currentUser()];
-  const listing = await getListing(id, { actorKey: jar.get("aid")?.value ?? "anonymous", userAgent: hdrs.get("user-agent") });
+  const listing = await getListing(
+    id,
+    { actorKey: user?.id ?? jar.get("aid")?.value ?? "anonymous", userAgent: hdrs.get("user-agent") },
+    user?.id,
+  );
   if (!listing) notFound();
 
   const sold = listing.status === "SOLD";

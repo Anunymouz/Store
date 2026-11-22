@@ -125,7 +125,7 @@ describe("searchListings", () => {
     expect(ev).toHaveLength(2);
     expect(ev[0]).toMatchObject({ resultCount: 1, regionId, normalizedQuery: "sofa" });
     expect(ev[1]).toMatchObject({ resultCount: 0 });
-    await searchListings({ q: "chairs" }, { actorKey: "x", userAgent: "Googlebot" });
+    await searchListings({ q: "chairs" }, { actorKey: "x", userAgent: "Googlebot/2.1" });
     expect(await prisma.demandEvent.count({ where: { type: "SEARCH" } })).toBe(2);
   });
   it("ranks the better match first", async () => {
@@ -162,6 +162,13 @@ describe("getListing", () => {
     const d = await getListing(l.id, actor);
     expect(d).toMatchObject({ id: l.id, status: "ACTIVE", seller: { id: sellerId, name: "Ama" } });
     expect(JSON.stringify(d)).not.toContain("+233244000002");
+    expect(await prisma.demandEvent.count({ where: { type: "LISTING_VIEW", listingId: l.id } })).toBe(1);
+  });
+  it("does not record LISTING_VIEW when the owner views their own listing", async () => {
+    const l = await createListing(sellerId, base());
+    expect(await getListing(l.id, actor, sellerId)).not.toBeNull();
+    expect(await prisma.demandEvent.count({ where: { type: "LISTING_VIEW" } })).toBe(0);
+    await getListing(l.id, actor, "someone-else");
     expect(await prisma.demandEvent.count({ where: { type: "LISTING_VIEW", listingId: l.id } })).toBe(1);
   });
   it("returns SOLD without recording a view; null for REMOVED/missing", async () => {

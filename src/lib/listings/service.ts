@@ -185,7 +185,8 @@ export async function searchListings(
   return { items, total };
 }
 
-export async function getListing(id: string, actor: Actor) {
+/** `viewerId` is the signed-in viewer, if any: an owner looking at their own listing is not demand. */
+export async function getListing(id: string, actor: Actor, viewerId?: string) {
   const l = await prisma.listing.findUnique({
     where: { id },
     select: {
@@ -200,7 +201,7 @@ export async function getListing(id: string, actor: Actor) {
   });
   if (!l || l.status === "REMOVED") return null;
 
-  if (l.status === "ACTIVE") {
+  if (l.status === "ACTIVE" && viewerId !== l.seller.id) {
     try {
       await recordDemandEvent({
         type: "LISTING_VIEW",
