@@ -14,6 +14,7 @@
 
 ## Global Constraints
 
+- Brand: name **Needam**; colours, type and logo files in `brand/` (teal `#0B7A6F`, amber `#FFB020`, mint white `#ECF6F4`, Space Grotesk). Use `brand/` assets; don't redraw the logo.
 - Money is stored as **integer pesewas** (`Int`); displayed as `GH₵` with 2 decimals dropped when whole (`GH₵3,000`).
 - Phone numbers stored in E.164: `+233` followed by 9 digits.
 - Time: Ghana is UTC+0 with no DST; "per day" means the **UTC calendar day**.
@@ -356,9 +357,9 @@ Feed shows matching open requests (Task 8) with a badge `Offers left today: N` (
 **Files:**
 - Create: `src/app/inbox/page.tsx`, `src/app/inbox/[id]/page.tsx`, `src/app/inbox/actions.ts`, `src/app/notifications/page.tsx`, `src/app/manifest.ts`, `public/icons/*`, `e2e/core-loop.spec.ts`
 
-Inbox lists conversations; conversation page polls for new messages every 5 s (realtime is out of scope); "Share my phone number" button calls `revealMyContact` with a confirm; header shows unread notification count. `manifest.ts`: name placeholder `"Store"` (until branding), `display: 'standalone'`, theme colour, 192/512 icons.
+Inbox lists conversations; conversation page polls for new messages every 5 s (realtime is out of scope); "Share my phone number" button calls `revealMyContact` with a confirm; header shows unread notification count. `manifest.ts`: name `"Needam"`, `display: 'standalone'`, `theme_color: '#0B7A6F'`, `background_color: '#0B7A6F'`, 192/512 PNG icons (plus maskable) exported from `brand/needam-app-icon.svg`. **Splash screen** `src/components/Splash.tsx`, per `brand/README.md` § Splash screen: arrows → bag pop → wordmark → tagline typed, ~4 s, then fades to home; always-visible Skip; full version only on first visit (localStorage flag `nd_seen_splash`, wrapped in try/catch) or when `display-mode: standalone`; respects `prefers-reduced-motion`; rendered as an overlay so the page loads underneath.
 
-- [ ] **Step 1:** Failing e2e `core-loop.spec.ts` with two browser contexts: buyer posts request → seller sees it in feed and offers → buyer sees offer, opens chat, sends message → seller replies → seller sees no phone → buyer shares number → seller sees `+233244123456` → buyer marks fulfilled → request page shows "Fulfilled" and the seller can no longer offer. Also assert `/manifest.webmanifest` returns `display: "standalone"`.
+- [ ] **Step 1:** Failing e2e `core-loop.spec.ts` with two browser contexts: buyer posts request → seller sees it in feed and offers → buyer sees offer, opens chat, sends message → seller replies → seller sees no phone → buyer shares number → seller sees `+233244123456` → buyer marks fulfilled → request page shows "Fulfilled" and the seller can no longer offer. Also assert `/manifest.webmanifest` returns `display: "standalone"` and `name: "Needam"`; first visit shows the splash and Skip dismisses it; a second visit does not show the full splash; with `reducedMotion: 'reduce'` the splash has no running animations.
 - [ ] **Step 2–4:** FAIL → build → PASS. Run full `pnpm test && pnpm test:e2e` → all green.
 - [ ] **Step 5:** Commit `feat: inbox, notifications, PWA manifest and core-loop e2e`.
 

@@ -1,6 +1,6 @@
-# Demand Marketplace — Design (v1)
+# Needam — Design (v1)
 
-*Working name: none yet. "The platform" below.*
+*Name: Needam (brand in `brand/`).*
 *Date: 2026-11-22. Status: ready for founder approval.*
 
 ## 1. What this is, and why
