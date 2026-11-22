@@ -5,3 +5,7 @@ export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_MAX_REQUESTS_PER_15_MIN = 3;
 export const SESSION_TTL_DAYS = 30;
 export const DEMAND_DEDUPE_HOURS = 24;
+export const MAX_PHOTOS_REQUEST = 4;
+export const MAX_PHOTOS_OFFER = 4;
+export const MAX_PHOTOS_LISTING = 8;
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
