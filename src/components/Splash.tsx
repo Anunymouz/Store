@@ -105,7 +105,7 @@ export function Splash() {
           </svg>
         </div>
         <p className="splash-word text-5xl font-bold tracking-tight lg:text-7xl">needam</p>
-        <p className="splash-tagline text-center text-base whitespace-nowrap lg:text-xl">
+        <p className="splash-tagline text-center text-base lg:text-xl lg:whitespace-nowrap">
           Say what you need. Sellers come to you.
         </p>
       </div>

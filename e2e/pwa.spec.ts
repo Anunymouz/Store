@@ -71,6 +71,26 @@ test.describe("splash", () => {
     });
   });
 
+  for (const width of [320, 360]) {
+    test.describe(`narrow phone ${width}px`, () => {
+      test.use({ viewport: { width, height: 740 } });
+
+      test("the splash tagline wraps instead of overflowing", async ({ page }) => {
+        await page.goto("/");
+        const splash = page.getByTestId("splash");
+        await expect(splash).toBeVisible();
+        const tagline = splash.getByText("Say what you need. Sellers come to you.");
+        const box = (await tagline.boundingBox())!;
+        // Stays inside the 16px page padding, and may wrap: nowrap overflows with wider fonts or larger text sizes.
+        expect(box.x).toBeGreaterThanOrEqual(16);
+        expect(box.x + box.width).toBeLessThanOrEqual(width - 16);
+        expect(await tagline.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe("normal");
+        expect(await splash.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      });
+    });
+  }
+
   test.describe("reduced motion", () => {
     test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
 
