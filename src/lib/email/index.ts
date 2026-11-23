@@ -2,7 +2,6 @@ import { ConsoleEmailSender } from "./console";
 import type { EmailSender } from "./types";
 
 export type { EmailSender } from "./types";
-export { ConsoleEmailSender } from "./console";
 
 let sender: EmailSender | undefined;
 

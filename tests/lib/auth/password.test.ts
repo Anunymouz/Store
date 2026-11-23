@@ -1,3 +1,4 @@
+import { scryptSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { hashPassword, passwordProblem, verifyPassword } from "@/lib/auth/password";
 import { COMMON_PASSWORDS } from "@/lib/auth/common-passwords";
@@ -8,6 +9,14 @@ describe("password hashing", () => {
     const b = await hashPassword("kumasi-sofa-22");
     expect(a).not.toBe(b);
     expect(a).toMatch(/^scrypt\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
+  });
+
+  it("pins the scrypt parameters (N=16384, r=8, p=1, 64-byte key, 16-byte salt)", async () => {
+    const [, saltB64, hashB64] = (await hashPassword("kumasi-sofa-22")).split("$");
+    const salt = Buffer.from(saltB64, "base64");
+    expect(salt.length).toBe(16);
+    const expected = scryptSync("kumasi-sofa-22", salt, 64, { N: 16384, r: 8, p: 1 });
+    expect(Buffer.from(hashB64, "base64").equals(expected)).toBe(true);
   });
 
   it("verifies right and wrong passwords", async () => {

@@ -17,6 +17,6 @@ export async function hit(
     });
     const ok = count < limit;
     if (ok) await tx.rateLimitHit.create({ data: { key, createdAt: now } });
-    return { ok, remaining: limit - count - (ok ? 1 : 0) };
+    return { ok, remaining: Math.max(0, limit - count - (ok ? 1 : 0)) };
   });
 }
