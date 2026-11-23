@@ -11,7 +11,7 @@ const navLink = "flex min-h-11 items-center rounded px-2 text-white hover:underl
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <header className="sticky top-0 z-20 bg-teal">
+      <header className="on-dark sticky top-0 z-20 bg-teal">
         {/* Mobile / tablet: compact */}
         <div className="flex items-center gap-3 px-4 py-2 lg:hidden">
           <Logo />

@@ -5,5 +5,7 @@ export function Button({
   variant = "primary",
   ...props
 }: Omit<React.ComponentProps<typeof UiButton>, "variant"> & { variant?: ButtonVariant | "accent" }) {
-  return <UiButton {...props} variant={variant === "accent" ? "amber" : variant} />;
+  // Plan 1 "ghost" was a bordered button; that is now the "outline" variant.
+  const mapped = variant === "accent" ? "amber" : variant === "ghost" ? "outline" : variant;
+  return <UiButton {...props} variant={mapped} />;
 }

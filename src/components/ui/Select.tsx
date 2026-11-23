@@ -18,7 +18,7 @@ export function Select({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         {...select}
-        className={`min-h-[44px] rounded-xl border bg-white px-3 text-ink ${error ? "border-red-700" : "border-line"} ${className}`}
+        className={`min-h-[44px] rounded-xl border bg-white px-3 text-ink ${error ? "border-red-700" : "border-field"} ${className}`}
       >
         {children}
       </select>

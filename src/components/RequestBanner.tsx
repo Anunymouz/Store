@@ -3,7 +3,7 @@ import Link from "next/link";
 export function RequestBanner({ title }: { title?: string }) {
   const href = title ? `/requests/new?title=${encodeURIComponent(title)}` : "/requests/new";
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-teal p-4 text-white sm:flex-row sm:items-center sm:justify-between">
+    <section className="on-dark flex flex-col gap-3 rounded-2xl bg-teal p-4 text-white sm:flex-row sm:items-center sm:justify-between">
       <p className="text-lg font-bold">Can&apos;t find it? Post a request and sellers come to you.</p>
       <Link
         href={href}

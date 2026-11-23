@@ -35,6 +35,11 @@ describe("Board", () => {
   it("never renders phone or buyer fields", () => {
     expect(html).not.toMatch(/phone|tel:|buyer|\+233|whatsapp/i);
   });
+  it("uses AA-safe kind and secondary colours", () => {
+    expect(html).toContain("text-board-kind");
+    expect(html).toContain("text-board-sub");
+    expect(html).toContain("on-dark");
+  });
   it("singular offer", () => {
     expect(renderToStaticMarkup(<Board kind="Retail" where="x" title="t" budget={null} offers={1} href="/r" />)).toContain("1 offer<");
   });
@@ -50,6 +55,9 @@ describe("Button", () => {
       expect(renderToStaticMarkup(<Button variant={v}>x</Button>)).toContain("<button");
     }
   });
+  it("legacy ghost keeps its border (maps to outline)", () => {
+    expect(renderToStaticMarkup(<LegacyButton variant="ghost">x</LegacyButton>)).toContain("border-teal");
+  });
   it("legacy accent maps to amber", () => {
     expect(renderToStaticMarkup(<LegacyButton variant="accent">x</LegacyButton>)).toContain("bg-amber");
   });
@@ -61,6 +69,11 @@ describe("Input, Tabs, Sheet", () => {
     expect(html).toContain('for="e"');
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('aria-describedby="e-error"');
+  });
+  it("field borders use the 3:1 field token, not the divider line", () => {
+    const html = renderToStaticMarkup(<Input id="e" label="Email" />);
+    expect(html).toContain("border-field");
+    expect(html).not.toContain("border-line");
   });
   it("Tabs marks the active tab", () => {
     const html = renderToStaticMarkup(

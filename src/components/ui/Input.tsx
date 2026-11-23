@@ -17,7 +17,7 @@ export function Input({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         {...input}
-        className={`min-h-[44px] rounded-xl border bg-white px-3 text-ink placeholder:text-muted ${error ? "border-red-700" : "border-line"} ${className}`}
+        className={`min-h-[44px] rounded-xl border bg-white px-3 text-ink placeholder:text-muted ${error ? "border-red-700" : "border-field"} ${className}`}
       />
       {error ? (
         <p id={`${id}-error`} className="text-sm font-semibold text-red-700">

@@ -14,7 +14,7 @@ export function Sheet({ trigger, title, children }: { trigger: React.ReactNode; 
       <button
         type="button"
         onClick={() => ref.current?.showModal()}
-        className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-pill border border-line bg-white px-4 font-semibold text-ink"
+        className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-pill border border-field bg-white px-4 font-semibold text-ink"
       >
         {trigger}
       </button>
