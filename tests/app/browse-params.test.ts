@@ -19,10 +19,10 @@ describe("parseBrowseParams", () => {
   it("drops non-string ids and arrays", () => {
     const p = parseBrowseParams({ category: ["a", "b"], region: undefined, q: ["x"] });
     expect(p.categoryId).toBeUndefined();
-    expect(p.regionId).toBeUndefined();
+    expect(p.region).toBeUndefined();
     expect(p.q).toBeUndefined();
     expect(parseBrowseParams({ category: "c1", region: "r1", q: "  sofa " })).toMatchObject({
-      categoryId: "c1", regionId: "r1", q: "sofa",
+      categoryId: "c1", region: "r1", q: "sofa",
     });
   });
   it("truncates over-long text and drops empty values", () => {
@@ -58,5 +58,29 @@ describe("price bounds", () => {
     const p = parseBrowseParams({ min: "500", max: "100" });
     expect(p.minPricePesewas).toBe(10000);
     expect(p.maxPricePesewas).toBe(50000);
+  });
+});
+
+describe("search pill: What · Where · Budget", () => {
+  it("reads Where as a region slug and drops anything that is not a slug", () => {
+    expect(parseBrowseParams({ region: "ashanti" }).region).toBe("ashanti");
+    expect(parseBrowseParams({ region: "greater-accra" }).region).toBe("greater-accra");
+    expect(parseBrowseParams({ region: "" }).region).toBeUndefined(); // All Ghana
+    expect(parseBrowseParams({ region: "Ashanti" }).region).toBeUndefined();
+    expect(parseBrowseParams({ region: "a b" }).region).toBeUndefined();
+    expect(parseBrowseParams({ region: "x'--" }).region).toBeUndefined();
+    expect(parseBrowseParams({ region: "a".repeat(65) }).region).toBeUndefined();
+  });
+  it("reads Budget as max cedis", () => {
+    expect(parseBrowseParams({ max: "1,500" }).maxPricePesewas).toBe(150000);
+    expect(parseBrowseParams({ max: "" }).maxPricePesewas).toBeUndefined();
+    expect(parseBrowseParams({ max: "cheap" }).maxPricePesewas).toBeUndefined();
+  });
+  it("round-trips q, region and max through browseHref for both bases", () => {
+    const p = parseBrowseParams({ q: "sofa", region: "ashanti", max: "1500" });
+    expect(browseHref("/", p)).toBe("/?q=sofa&region=ashanti&max=1500");
+    for (const base of ["/", "/listings"] as const) {
+      expect(parseBrowseParams(Object.fromEntries(new URL(browseHref(base, p), "http://x").searchParams))).toEqual(p);
+    }
   });
 });

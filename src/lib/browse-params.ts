@@ -6,7 +6,8 @@ export type RawParams = Record<string, string | string[] | undefined>;
 export type BrowseParams = {
   q?: string;
   categoryId?: string;
-  regionId?: string;
+  /** Region slug from the search pill's "Where" (absent = All Ghana). Pages map it to an id. */
+  region?: string;
   condition?: "NEW" | "USED";
   minPricePesewas?: number;
   maxPricePesewas?: number;
@@ -26,6 +27,13 @@ const price = (v: string | string[] | undefined): number | undefined => {
   return p !== null && p !== undefined && pesewas.safeParse(p).success ? p : undefined;
 };
 
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const slug = (v: string | string[] | undefined): string | undefined => {
+  if (typeof v !== "string" || v.length > 64) return undefined;
+  return SLUG.test(v) ? v : undefined;
+};
+
 /** Sanitises URL params for the home / search page; anything unexpected is dropped. */
 export function parseBrowseParams(sp: RawParams): BrowseParams {
   const n = typeof sp.page === "string" ? Math.floor(Number(sp.page)) : 1;
@@ -39,7 +47,7 @@ export function parseBrowseParams(sp: RawParams): BrowseParams {
   return {
     q: str(sp.q, 100),
     categoryId: str(sp.category, 64),
-    regionId: str(sp.region, 64),
+    region: slug(sp.region),
     condition,
     minPricePesewas,
     maxPricePesewas,
@@ -57,7 +65,7 @@ export function browseHref(
   const q = new URLSearchParams();
   if (m.q) q.set("q", m.q);
   if (m.categoryId) q.set("category", m.categoryId);
-  if (m.regionId) q.set("region", m.regionId);
+  if (m.region) q.set("region", m.region);
   if (m.condition) q.set("condition", m.condition);
   // Plain cedi numbers so the URL round-trips through parseBrowseParams.
   if (m.minPricePesewas !== undefined) q.set("min", String(m.minPricePesewas / 100));

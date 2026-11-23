@@ -1,48 +1,76 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AuthLinks, AuthLinksFallback } from "@/components/AuthLinks";
+import { connection } from "next/server";
+import { AuthLinks, AuthLinksFallback, headerLink } from "@/components/AuthLinks";
 import { BottomNav } from "@/components/BottomNav";
+import { CategoryTabs } from "@/components/CategoryTabs";
 import { Logo } from "@/components/Logo";
-import { SearchBox } from "@/components/SearchBox";
-import { UnreadCount } from "@/components/UnreadCount";
+import { SearchPill } from "@/components/SearchPill";
+import { prisma } from "@/lib/db";
+import { listRegions } from "@/lib/regions";
 
-const navLink = "flex min-h-11 items-center rounded px-2 text-white hover:underline";
+const gutter = "mx-auto w-full max-w-[1440px] px-4 md:px-8 lg:px-20";
 
+/**
+ * The frame every page sits in. White header (logo · Sell · Sign in/Account · amber "Post a request"),
+ * the What · Where · Budget pill on its own row, icon category tabs on the browse pages, and the
+ * phone/tablet bottom bar.
+ */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <header className="on-dark sticky top-0 z-20 bg-teal">
-        {/* Mobile / tablet: compact */}
-        <div className="flex items-center gap-3 px-4 py-2 lg:hidden">
+      <header className="border-b border-line bg-white">
+        <div className={`${gutter} flex h-16 items-center justify-between gap-3 lg:h-20`}>
           <Logo />
-          <SearchBox className="flex-1" />
-        </div>
-        {/* Desktop */}
-        <div className="mx-auto hidden max-w-7xl items-center gap-4 px-6 py-2 lg:flex">
-          <Logo />
-          <SearchBox className="flex-1" />
-          <Link
-            href="/requests/new"
-            className="flex min-h-11 items-center rounded-lg bg-amber px-4 font-bold text-ink"
-          >
-            Post a request
-          </Link>
-          <Link href="/listings/new" className={navLink}>
-            Sell
-          </Link>
-          <Link href="/inbox" className={navLink}>
-            Inbox
-            <Suspense fallback={null}>
-              <UnreadCount />
+          <nav aria-label="Account" className="flex items-center gap-1 lg:gap-2">
+            <Link href="/listings/new" className={`${headerLink} hidden md:flex`}>
+              Sell
+            </Link>
+            <Suspense fallback={<AuthLinksFallback />}>
+              <AuthLinks />
             </Suspense>
-          </Link>
-          <Suspense fallback={<AuthLinksFallback />}>
-            <AuthLinks />
-          </Suspense>
+            <Link
+              href="/requests/new"
+              className="font-display ml-1 hidden h-12 items-center rounded-pill bg-amber px-5 text-base text-ink no-underline transition-[filter,transform] hover:brightness-95 motion-safe:active:scale-[0.97] lg:flex"
+            >
+              Post a request
+            </Link>
+          </nav>
         </div>
       </header>
+      <Suspense fallback={<SearchRowFallback />}>
+        <SearchRow />
+      </Suspense>
       <div className="pb-24 lg:pb-0">{children}</div>
       <BottomNav />
     </>
+  );
+}
+
+async function SearchRow() {
+  await connection();
+  const [regions, categories] = await Promise.all([
+    listRegions(),
+    prisma.category.findMany({
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      select: { id: true, slug: true, name: true },
+    }),
+  ]);
+  return (
+    <>
+      <div className={`${gutter} pb-2 pt-3 md:pt-4`}>
+        <SearchPill regions={regions.map(({ slug, name }) => ({ slug, name }))} />
+      </div>
+      <CategoryTabs categories={categories} />
+    </>
+  );
+}
+
+/** Same footprint as the pill while regions load, so the page does not jump. */
+function SearchRowFallback() {
+  return (
+    <div className={`${gutter} pb-2 pt-3 md:pt-4`} aria-hidden="true">
+      <div className="h-14 w-full rounded-pill border border-line bg-white md:mx-auto md:h-[66px] md:max-w-[860px]" />
+    </div>
   );
 }

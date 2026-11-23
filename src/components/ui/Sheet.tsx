@@ -5,16 +5,29 @@ import { X } from "lucide-react";
 
 /**
  * Bottom sheet on phone, centred dialog on laptop. A native modal <dialog>: focus trap, Esc to close.
- * `trigger` is the label of the opener button.
+ * `trigger` is the label of the opener button; `triggerClassName` replaces its default look.
  */
-export function Sheet({ trigger, title, children }: { trigger: React.ReactNode; title: string; children: React.ReactNode }) {
+export function Sheet({
+  trigger,
+  title,
+  children,
+  triggerClassName,
+}: {
+  trigger: React.ReactNode;
+  title: string;
+  children: React.ReactNode;
+  triggerClassName?: string;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   return (
     <div>
       <button
         type="button"
         onClick={() => ref.current?.showModal()}
-        className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-pill border border-field bg-white px-4 font-semibold text-ink"
+        className={
+          triggerClassName ??
+          "inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-pill border border-field bg-white px-4 font-semibold text-ink"
+        }
       >
         {trigger}
       </button>

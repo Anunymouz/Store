@@ -7,6 +7,7 @@ import { browseHref, parseBrowseParams } from "@/lib/browse-params";
 import { currentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { PAGE_SIZE, searchListings } from "@/lib/listings/service";
+import { listRegions, regionIdForSlug } from "@/lib/regions";
 import { FilterForm } from "./filter-form";
 import { FilterSheet } from "./filter-sheet";
 
@@ -26,13 +27,14 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/listings">
   const [jar, hdrs, user] = [await cookies(), await headers(), await currentUser()];
   // Signed-in users are counted by account so a phone and a laptop (two aid cookies) dedupe as one person.
   const actorKey = user?.id ?? jar.get("aid")?.value ?? "anonymous";
+  const regionId = await regionIdForSlug(params.region);
   const [categories, regions, { items, total }] = await Promise.all([
     prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
-    prisma.region.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    searchListings(params, { actorKey, userAgent: hdrs.get("user-agent") }),
+    listRegions(),
+    searchListings({ ...params, regionId }, { actorKey, userAgent: hdrs.get("user-agent") }),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const activeCount = [params.categoryId, params.regionId, params.condition, params.minPricePesewas, params.maxPricePesewas].filter(
+  const activeCount = [params.categoryId, params.region, params.condition, params.minPricePesewas, params.maxPricePesewas].filter(
     (v) => v !== undefined,
   ).length;
 

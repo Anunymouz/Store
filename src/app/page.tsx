@@ -9,9 +9,8 @@ import { browseHref, parseBrowseParams, type BrowseParams } from "@/lib/browse-p
 import { currentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { searchListings } from "@/lib/listings/service";
+import { regionIdForSlug } from "@/lib/regions";
 import { listRecentOpenRequests } from "@/lib/requests/service";
-
-const chip = "flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm";
 
 const hrefFor = (p: BrowseParams, over: Partial<{ categoryId: string; page: number }>) => browseHref("/", p, over);
 
@@ -31,9 +30,10 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["sea
   const [jar, hdrs, user] = [await cookies(), await headers(), await currentUser()];
   // Signed-in users are counted by account so a phone and a laptop (two aid cookies) dedupe as one person.
   const actorKey = user?.id ?? jar.get("aid")?.value ?? "anonymous";
+  const regionId = await regionIdForSlug(params.region);
   const [categories, { items, total }, requests] = await Promise.all([
     prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
-    searchListings(params, { actorKey, userAgent: hdrs.get("user-agent") }),
+    searchListings({ ...params, regionId }, { actorKey, userAgent: hdrs.get("user-agent") }),
     listRecentOpenRequests(6, new Date()),
   ]);
 
@@ -66,21 +66,6 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["sea
       </aside>
 
       <section className="flex min-w-0 flex-col gap-4" aria-label="Listings">
-        <nav aria-label="Category chips" className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:hidden">
-          <Link href={hrefFor({ ...params, page: 1 }, { categoryId: "" })} className={`${chip} ${params.categoryId ? "bg-white" : "bg-teal text-white"}`}>
-            All
-          </Link>
-          {categories.map((c) => (
-            <Link
-              key={c.id}
-              href={hrefFor({ ...params, page: 1 }, { categoryId: c.id })}
-              className={`${chip} ${params.categoryId === c.id ? "bg-teal text-white" : "bg-white"}`}
-            >
-              {c.name}
-            </Link>
-          ))}
-        </nav>
-
         {searching ? (
           <h1 className="text-xl font-bold text-teal">
             {total} {total === 1 ? "result" : "results"} for &ldquo;{params.q}&rdquo;

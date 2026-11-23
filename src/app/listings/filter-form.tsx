@@ -4,6 +4,7 @@ import { Select } from "@/components/Select";
 import type { BrowseParams } from "@/lib/browse-params";
 
 type Option = { id: string; name: string };
+type RegionOption = { slug: string; name: string };
 
 const input = "min-h-11 w-full min-w-0 rounded-lg border border-teal/40 bg-white px-3 text-ink";
 
@@ -17,7 +18,7 @@ export function FilterForm({
   idPrefix: string;
   params: BrowseParams;
   categories: Option[];
-  regions: Option[];
+  regions: RegionOption[];
 }) {
   const cedis = (p?: number) => (p === undefined ? "" : String(p / 100));
   return (
@@ -31,10 +32,10 @@ export function FilterForm({
           </option>
         ))}
       </Select>
-      <Select label="Region" id={`${idPrefix}-region`} name="region" defaultValue={params.regionId ?? ""}>
+      <Select label="Region" id={`${idPrefix}-region`} name="region" defaultValue={params.region ?? ""}>
         <option value="">All regions</option>
         {regions.map((r) => (
-          <option key={r.id} value={r.id}>
+          <option key={r.slug} value={r.slug}>
             {r.name}
           </option>
         ))}
