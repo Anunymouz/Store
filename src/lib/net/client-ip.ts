@@ -1,26 +1,40 @@
 import { isIP } from "node:net";
 
 /**
- * The client IP for per-IP rate limits, from a trusted source only.
- * TRUSTED_PROXY_HOPS (default 0) is how many proxies we run in front of the app, each appending to
- * x-forwarded-for. With 0, x-forwarded-for is ignored (any client can set it) and only x-real-ip is used.
- * With N > 0, the Nth entry from the RIGHT is the one our outermost proxy saw; anything to its left is
- * client-supplied. Falls back to x-real-ip, then "unknown". Malformed values are never used.
+ * The client IP for per-IP rate limits, from a trusted source only; `undefined` when there is none, so the
+ * limiters skip the per-IP check (per-email limits still apply) instead of putting every unknown caller in
+ * one shared bucket that anyone could fill.
+ *
+ * - TRUSTED_PROXY_HOPS=N (N > 0): we run N proxies that each append to x-forwarded-for, so the Nth entry from
+ *   the RIGHT is the address our outermost proxy saw; entries to its left are client-supplied.
+ * - TRUST_X_REAL_IP=1: our proxy sets x-real-ip (and strips the client's).
+ * With neither, both headers are client-controlled and ignored. Values must pass `net.isIP`.
  */
-export function clientIp(h: Headers, hops: number = trustedHops()): string {
-  const valid = (v: string | undefined) => {
-    const ip = v?.trim();
-    return ip && isIP(ip) ? ip : undefined;
-  };
-  if (hops > 0) {
-    const chain = (h.get("x-forwarded-for") ?? "").split(",");
-    const fromChain = chain.length >= hops ? valid(chain[chain.length - hops]) : undefined;
-    if (fromChain) return fromChain;
+export type IpTrust = { hops: number; realIp: boolean };
+
+let warned = false;
+
+export function trustConfig(): IpTrust {
+  const n = Number(process.env.TRUSTED_PROXY_HOPS || "0");
+  const hops = Number.isInteger(n) && n > 0 ? n : 0;
+  const realIp = process.env.TRUST_X_REAL_IP === "1";
+  if (!hops && !realIp && process.env.NODE_ENV === "production" && !warned) {
+    warned = true;
+    console.warn("Per-IP rate limits are off: set TRUSTED_PROXY_HOPS or TRUST_X_REAL_IP.");
   }
-  return valid(h.get("x-real-ip") ?? undefined) ?? "unknown";
+  return { hops, realIp };
 }
 
-function trustedHops(): number {
-  const n = Number(process.env.TRUSTED_PROXY_HOPS ?? "0");
-  return Number.isInteger(n) && n > 0 ? n : 0;
+const valid = (v: string | null | undefined): string | undefined => {
+  const ip = v?.trim();
+  return ip && isIP(ip) ? ip : undefined;
+};
+
+export function clientIp(h: Headers, trust: IpTrust = trustConfig()): string | undefined {
+  if (trust.hops > 0) {
+    const chain = (h.get("x-forwarded-for") ?? "").split(",");
+    const fromChain = chain.length >= trust.hops ? valid(chain[chain.length - trust.hops]) : undefined;
+    if (fromChain) return fromChain;
+  }
+  return trust.realIp ? valid(h.get("x-real-ip")) : undefined;
 }
