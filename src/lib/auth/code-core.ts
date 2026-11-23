@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { OTP_MAX_ATTEMPTS } from "@/lib/config";
 
-/** Shared one-time-code logic for phone OTPs (otp.ts) and email codes (codes.ts). */
+/** One-time-code core (generate, hash, issue, verify) used by the email codes in codes.ts. */
 
 const hashCode = (code: string) => createHash("sha256").update(code).digest();
 

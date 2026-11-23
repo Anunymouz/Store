@@ -33,7 +33,6 @@ async function Coverage({ searchParams }: { searchParams: PageProps<"/seller/cov
       <p className="text-muted">Buyer requests that match these categories and regions show up in your feed.</p>
       <CoverageForm
         action={saveCoverage}
-        errorPath="/seller/coverage"
         submitLabel="Save coverage"
         importer={importer}
         categories={categories}

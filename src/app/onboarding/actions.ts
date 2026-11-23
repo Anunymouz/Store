@@ -9,8 +9,8 @@ const strs = (formData: FormData, key: string) =>
   formData.getAll(key).filter((v): v is string => typeof v === "string");
 
 export async function saveCoverage(formData: FormData): Promise<void> {
-  // Shared by onboarding and /seller/coverage: validation errors go back to whichever page posted.
-  const back = formData.get("errorPath") === "/seller/coverage" ? "/seller/coverage" : "/onboarding";
+  // Validation errors go back to the coverage page (its only form since the auth card replaced onboarding).
+  const back = "/seller/coverage";
   const user = await requireUser(back);
   if (!user.roles.includes("SELLER") && !user.roles.includes("IMPORTER")) redirect("/");
   const isImporter = user.roles.includes("IMPORTER");

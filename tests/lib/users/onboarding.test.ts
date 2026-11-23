@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { addRole, completeOnboarding, setCoverage } from "@/lib/users/onboarding";
+import { addRole, choosePrimaryRole, setCoverage } from "@/lib/users/onboarding";
 import { prisma } from "@/lib/db";
 import { resetDb } from "../../helpers/db";
 
@@ -10,26 +10,23 @@ describe("onboarding", () => {
     userId = (await prisma.user.create({ data: { phone: "+233244123456" } })).id;
   });
 
-  it("sets name, primary role and roles including BUYER", async () => {
-    const u = await completeOnboarding(userId, { name: "  Kofi Mensah ", primaryRole: "SELLER" });
-    expect(u.name).toBe("Kofi Mensah");
+  it("choosePrimaryRole sets the role and roles = BUYER plus the choice", async () => {
+    expect(await choosePrimaryRole(userId, "SELLER")).toBe(true);
+    const u = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(u.primaryRole).toBe("SELLER");
     expect([...u.roles].sort()).toEqual(["BUYER", "SELLER"]);
   });
 
-  it("buyer primary role yields only BUYER", async () => {
-    const u = await completeOnboarding(userId, { name: "Ama", primaryRole: "BUYER" });
+  it("choosePrimaryRole never overwrites a chosen role", async () => {
+    await choosePrimaryRole(userId, "BUYER");
+    expect(await choosePrimaryRole(userId, "IMPORTER")).toBe(false);
+    const u = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(u.primaryRole).toBe("BUYER");
     expect(u.roles).toEqual(["BUYER"]);
   });
 
-  it("rejects blank or too-short/long names", async () => {
-    await expect(completeOnboarding(userId, { name: "  ", primaryRole: "BUYER" })).rejects.toThrow("invalid_name");
-    await expect(completeOnboarding(userId, { name: "A", primaryRole: "BUYER" })).rejects.toThrow("invalid_name");
-    await expect(completeOnboarding(userId, { name: "x".repeat(61), primaryRole: "BUYER" })).rejects.toThrow("invalid_name");
-  });
-
   it("addRole is idempotent", async () => {
-    await completeOnboarding(userId, { name: "Ama", primaryRole: "BUYER" });
+    await choosePrimaryRole(userId, "BUYER");
     await addRole(userId, "SELLER");
     const u = await addRole(userId, "SELLER");
     expect(u.roles.filter((r) => r === "SELLER")).toHaveLength(1);

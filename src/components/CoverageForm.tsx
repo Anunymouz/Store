@@ -17,12 +17,10 @@ export type CoverageDefaults = {
 };
 
 /**
- * Categories / regions / bulk form shared by onboarding and /seller/coverage.
- * `action` is `saveCoverage`; `errorPath` is where it sends the user back on a validation error.
+ * Categories / regions / bulk form of /seller/coverage. `action` is `saveCoverage`.
  */
 export function CoverageForm({
   action,
-  errorPath,
   submitLabel,
   importer,
   categories,
@@ -31,7 +29,6 @@ export function CoverageForm({
   error,
 }: {
   action: (formData: FormData) => Promise<void>;
-  errorPath: "/onboarding" | "/seller/coverage";
   submitLabel: string;
   importer: boolean;
   categories: Option[];
@@ -44,7 +41,6 @@ export function CoverageForm({
   const regs = new Set(defaults?.regionIds);
   return (
     <form action={action} className="flex flex-col gap-6">
-      <input type="hidden" name="errorPath" value={errorPath} />
       {error ? (
         <p role="alert" className="rounded-lg bg-white p-3 font-bold text-ink ring-2 ring-amber">
           {error}
