@@ -11,7 +11,7 @@ try {
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
   test: {
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     globalSetup: ["tests/global-setup.ts"],
     fileParallelism: false,
     env: { DATABASE_URL: process.env.TEST_DATABASE_URL ?? "" },

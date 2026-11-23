@@ -1,19 +1,42 @@
 @import "tailwindcss";
 
+/* Signboard tokens (Plan 2 global constraints). */
 @theme inline {
   --color-teal: #0b7a6f;
+  --color-teal-deep: #075a52;
   --color-amber: #ffb020;
-  --color-mint: #ecf6f4;
+  --color-amber-tint: #fff4dc;
   --color-ink: #0f2e2a;
-  --color-muted: #2e5d57;
-  --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
+  --color-muted: #4b6360;
+  --color-surface: #f5f7f6;
+  --color-line: #e3eae8;
+  --color-board-kind: #ffd27a;
+  /* Legacy alias used by Plan 1 pages until they are restyled. */
+  --color-mint: #f5f7f6;
+  --radius-card: 14px;
+  --radius-pill: 9999px;
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-body: var(--font-figtree), system-ui, sans-serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
 }
 
-body {
-  background: var(--color-mint);
-  color: var(--color-ink);
-  overflow-x: hidden;
+@layer base {
+  body {
+    background: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+  }
+  a { text-underline-offset: 3px; }
+  /* Browser surfaces themed from the palette. */
+  ::selection { background: color-mix(in srgb, var(--color-teal) 24%, white); color: var(--color-ink); }
+  input, textarea, select { caret-color: var(--color-teal); accent-color: var(--color-teal); }
+  :focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; }
+  * { scrollbar-color: color-mix(in srgb, var(--color-teal) 45%, white) transparent; }
+  [data-tabular], .tabular { font-variant-numeric: tabular-nums; }
 }
+
+.font-display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; }
 
 /* Splash screen (brand/README.md): arrows in, bag pops, wordmark rises, tagline types. ~3.5 s then fade. */
 @keyframes splash-arrow-top { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }

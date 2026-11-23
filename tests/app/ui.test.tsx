@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PriceTag } from "@/components/ui/PriceTag";
+import { Board } from "@/components/ui/Board";
+import { Button } from "@/components/ui/Button";
+import { Button as LegacyButton } from "@/components/Button";
+import { Input } from "@/components/ui/Input";
+import { Tabs } from "@/components/ui/Tabs";
+import { Sheet } from "@/components/ui/Sheet";
+
+describe("PriceTag", () => {
+  it("formats GH₵ and uses the card size class (24px)", () => {
+    const html = renderToStaticMarkup(<PriceTag pesewas={320000} size="card" />);
+    expect(html).toContain("GH₵3,200");
+    expect(html).toContain("text-[24px]");
+    expect(html).toContain("font-display");
+  });
+  it("phone is 21px and page is 36px", () => {
+    expect(renderToStaticMarkup(<PriceTag pesewas={450000} size="phone" />)).toContain("text-[21px]");
+    expect(renderToStaticMarkup(<PriceTag pesewas={450000} size="page" />)).toContain("text-[36px]");
+  });
+});
+
+describe("Board", () => {
+  const html = renderToStaticMarkup(
+    <Board kind="Retail" where="Osu, Greater Accra" title="Need a used laptop" budget="Up to GH₵3,000" offers={3} href="/requests/abc" />,
+  );
+  it("renders title, kind, place, budget, offers and link", () => {
+    expect(html).toContain("Need a used laptop");
+    expect(html).toContain("Retail · Osu, Greater Accra");
+    expect(html).toContain("Up to GH₵3,000");
+    expect(html).toContain("3 offers");
+    expect(html).toContain('href="/requests/abc"');
+  });
+  it("never renders phone or buyer fields", () => {
+    expect(html).not.toMatch(/phone|tel:|buyer|\+233|whatsapp/i);
+  });
+  it("singular offer", () => {
+    expect(renderToStaticMarkup(<Board kind="Retail" where="x" title="t" budget={null} offers={1} href="/r" />)).toContain("1 offer<");
+  });
+});
+
+describe("Button", () => {
+  it("has a 44px minimum height at every size", () => {
+    expect(renderToStaticMarkup(<Button>Go</Button>)).toContain("min-h-[44px]");
+    expect(renderToStaticMarkup(<Button size="lg">Go</Button>)).toContain("min-h-[52px]");
+  });
+  it("supports every variant", () => {
+    for (const v of ["primary", "amber", "ink", "ghost", "outline"] as const) {
+      expect(renderToStaticMarkup(<Button variant={v}>x</Button>)).toContain("<button");
+    }
+  });
+  it("legacy accent maps to amber", () => {
+    expect(renderToStaticMarkup(<LegacyButton variant="accent">x</LegacyButton>)).toContain("bg-amber");
+  });
+});
+
+describe("Input, Tabs, Sheet", () => {
+  it("Input links label, hint and error", () => {
+    const html = renderToStaticMarkup(<Input id="e" label="Email" error="Enter an email" />);
+    expect(html).toContain('for="e"');
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain('aria-describedby="e-error"');
+  });
+  it("Tabs marks the active tab", () => {
+    const html = renderToStaticMarkup(
+      <Tabs label="Categories" active="a" items={[{ id: "a", label: "A", href: "/a" }, { id: "b", label: "B", href: "/b" }]} />,
+    );
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+  });
+  it("Sheet renders a labelled dialog with its content", () => {
+    const html = renderToStaticMarkup(<Sheet trigger="Filters" title="Filters"><p>body</p></Sheet>);
+    expect(html).toContain("<dialog");
+    expect(html).toContain('aria-label="Filters"');
+    expect(html).toContain("body");
+  });
+});
