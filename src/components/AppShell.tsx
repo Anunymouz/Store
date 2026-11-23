@@ -9,9 +9,9 @@ import { Logo } from "@/components/Logo";
 import { SearchPill } from "@/components/SearchPill";
 import { prisma } from "@/lib/db";
 import { listRegions } from "@/lib/regions";
+import { gutter } from "@/components/gutter";
 
-/** The shell's horizontal margins; page content uses the same so it lines up with the header and pill. */
-export const gutter = "mx-auto w-full max-w-[1440px] px-4 md:px-8 lg:px-20";
+export { gutter };
 
 /**
  * The frame every page sits in. White header (logo · Sell · Sign in/Account · amber "Post a request"),

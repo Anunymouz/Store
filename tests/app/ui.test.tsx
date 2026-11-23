@@ -11,6 +11,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { Sheet } from "@/components/ui/Sheet";
 import { ChoiceChip } from "@/components/ui/ChoiceChip";
 import { Notice } from "@/components/ui/Notice";
+import { Avatar, initials } from "@/components/ui/Avatar";
 import { StickyAction } from "@/components/StickyAction";
 import { BottomNav } from "@/components/BottomNav";
 
@@ -40,6 +41,27 @@ describe("Notice", () => {
     const html = renderToStaticMarkup(<Notice tone="alert" polite>x</Notice>);
     expect(html).toContain('role="status"');
     expect(html).toContain("bg-amber-tint");
+  });
+});
+
+describe("Avatar", () => {
+  it("takes up to two initials from the name", () => {
+    expect(initials("Kofi Buyer")).toBe("KB");
+    expect(initials("  esi  ")).toBe("E");
+    expect(initials("Ama Serwaa Mensah")).toBe("AS");
+    expect(initials("")).toBe("?");
+  });
+  it("is decorative: the name is always shown next to it", () => {
+    const html = renderToStaticMarkup(<Avatar name="Kofi Buyer" />);
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain(">KB<");
+  });
+});
+
+describe("Button danger", () => {
+  it("has a solid and an outline danger look", () => {
+    expect(renderToStaticMarkup(<Button variant="danger">x</Button>)).toContain("bg-danger");
+    expect(renderToStaticMarkup(<Button variant="danger-outline">x</Button>)).toContain("border-danger");
   });
 });
 

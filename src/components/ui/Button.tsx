@@ -1,4 +1,4 @@
-export type ButtonVariant = "primary" | "amber" | "ink" | "ghost" | "outline";
+export type ButtonVariant = "primary" | "amber" | "ink" | "ghost" | "outline" | "danger" | "danger-outline";
 export type ButtonSize = "md" | "lg";
 
 const VARIANT: Record<ButtonVariant, string> = {
@@ -7,6 +7,9 @@ const VARIANT: Record<ButtonVariant, string> = {
   ink: "bg-ink text-white hover:bg-teal-deep",
   ghost: "bg-transparent text-teal hover:bg-teal/10",
   outline: "border border-teal bg-white text-teal hover:bg-teal/10",
+  /** Irreversible actions (sign out everywhere): the outline opens a confirm, the solid one confirms. */
+  danger: "bg-danger text-white hover:brightness-90",
+  "danger-outline": "border border-danger bg-white text-danger hover:bg-danger/10",
 };
 const SIZE: Record<ButtonSize, string> = {
   md: "min-h-[44px] px-5 text-[15px]",

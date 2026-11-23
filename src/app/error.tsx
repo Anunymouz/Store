@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { Button } from "@/components/Button";
+import { gutter } from "@/components/gutter";
+import { Button, buttonClass } from "@/components/ui/Button";
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
@@ -10,16 +11,22 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   }, [error]);
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col items-start gap-4 px-4 py-12">
-      <h1 className="text-3xl font-bold text-teal">Something went wrong</h1>
-      <p className="text-muted">We hit a problem on our side. Please try again.</p>
-      <div className="flex flex-wrap gap-3">
-        <Button type="button" onClick={() => retry()}>
-          Try again
-        </Button>
-        <Link href="/" className="flex min-h-11 items-center rounded-lg border border-teal bg-white px-5 font-bold text-teal">
-          Home
-        </Link>
+    <main className={`${gutter} pb-16 pt-10 lg:pt-16`}>
+      <div className="flex max-w-xl flex-col items-start gap-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/needam-mark.svg" alt="" width={56} height={56} className="size-14" />
+        <h1 className="font-display text-balance text-[30px] leading-tight tracking-[-0.03em] text-ink md:text-[38px]">
+          Something went wrong
+        </h1>
+        <p className="text-lg text-muted">We hit a problem on our side. Try again, or go back to the home page.</p>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <Button type="button" onClick={() => retry()}>
+            Try again
+          </Button>
+          <Link href="/" className={buttonClass("outline", "md", "no-underline")}>
+            Back to home
+          </Link>
+        </div>
       </div>
     </main>
   );

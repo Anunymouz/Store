@@ -48,3 +48,6 @@ test-results/
 # Local tool settings (per-developer, not shared)
 .claude/settings.local.json
 .codex/
+
+# Impeccable capture working material (screenshots for the finish review)
+.impeccable/review/

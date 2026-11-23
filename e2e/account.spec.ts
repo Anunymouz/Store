@@ -42,7 +42,14 @@ test("sign out everywhere also signs out another browser", async ({ browser }) =
   await expect(pageB.getByRole("heading", { name: "Account" })).toBeVisible();
 
   await pageA.goto("/account");
-  await pageA.getByRole("button", { name: "Sign out everywhere" }).click();
+  await expect(pageA.getByRole("link", { name: "Start selling" })).toHaveAttribute("href", "/seller/start");
+  await expect(pageA.getByLabel("Add phone number (optional)")).toBeVisible();
+  // A danger action: the first tap only asks; Cancel keeps you signed in.
+  await pageA.getByRole("link", { name: "Sign out everywhere" }).click();
+  await pageA.getByRole("link", { name: "Cancel" }).click();
+  await expect(pageA).toHaveURL(/\/account$/);
+  await pageA.getByRole("link", { name: "Sign out everywhere" }).click();
+  await pageA.getByRole("button", { name: "Yes, sign out everywhere" }).click();
   await expect(pageA).toHaveURL(/localhost:3100\/$/);
 
   await pageB.goto("/account");

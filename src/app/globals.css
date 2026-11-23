@@ -14,6 +14,7 @@
   --color-line: #e3eae8;
   --color-board-kind: #ffefcc;
   --color-board-sub: #e4f2ef;
+  --color-danger: #b42318; /* 6.6:1 on white: destructive actions only */
   --color-field: #7b918d; /* 3.3:1 on white: control boundaries (WCAG 1.4.11) */
   /* Legacy alias used by Plan 1 pages until they are restyled. */
   --color-mint: #f5f7f6;

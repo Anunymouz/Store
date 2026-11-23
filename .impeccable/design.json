@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-23T16:08:07Z",
+  "title": "Design System: Needam",
+  "extensions": {
+    "colorMeta": {
+      "teal": {
+        "role": "primary",
+        "displayName": "Signboard Teal",
+        "canonical": "#0B7A6F",
+        "tonalRamp": [
+          "#03302B",
+          "#054A43",
+          "#075A52",
+          "#0B7A6F",
+          "#3F9A90",
+          "#7DBDB5",
+          "#BFE0DB",
+          "#E4F2EF"
+        ]
+      },
+      "teal-deep": {
+        "role": "primary",
+        "displayName": "Deep Teal",
+        "canonical": "#075A52"
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Request Amber",
+        "canonical": "#FFB020",
+        "tonalRamp": [
+          "#5C3A00",
+          "#8A5800",
+          "#B87800",
+          "#E69A00",
+          "#FFB020",
+          "#FFC85C",
+          "#FFE0A3",
+          "#FFF4DC"
+        ]
+      },
+      "amber-tint": {
+        "role": "secondary",
+        "displayName": "Amber Tint",
+        "canonical": "#FFF4DC"
+      },
+      "board-kind": {
+        "role": "tertiary",
+        "displayName": "Board Kind Gold",
+        "canonical": "#FFEFCC"
+      },
+      "board-sub": {
+        "role": "tertiary",
+        "displayName": "Board Mist",
+        "canonical": "#E4F2EF"
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Danger Red",
+        "canonical": "#B42318"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0F2E2A",
+        "tonalRamp": [
+          "#0F2E2A",
+          "#1F423D",
+          "#33554F",
+          "#4B6360",
+          "#7B918D",
+          "#B5C3C0",
+          "#E3EAE8",
+          "#F5F7F6"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#4B6360"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#F5F7F6"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#E3EAE8"
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field Edge",
+        "canonical": "#7B918D"
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White Ground",
+        "canonical": "#FFFFFF"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Request title on its own board; the page h1 there."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section titles and board titles on tiles."
+      },
+      "price": {
+        "displayName": "Price",
+        "purpose": "Every GH₵ amount on a card: 24px laptop, 21px phone, 36px detail page; ink."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text, messages, notices."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "pill-float",
+        "value": "0 6px 22px rgba(15,46,42,0.10)",
+        "purpose": "The search pill."
+      },
+      {
+        "name": "board-lift",
+        "value": "0 8px 20px rgba(15,46,42,0.16)",
+        "purpose": "Board or card hover, with a 2px rise."
+      },
+      {
+        "name": "request-raise",
+        "value": "0 6px 16px rgba(15,46,42,0.22)",
+        "purpose": "Raised amber Request button in the bottom bar."
+      },
+      {
+        "name": "auth-card",
+        "value": "0 24px 60px rgba(8,40,36,0.28)",
+        "purpose": "The glass auth card."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Auth card rise (0.32s) and scrim fade (0.24s)."
+      },
+      {
+        "name": "hover-lift",
+        "value": "200ms ease-out, translateY(-2px)",
+        "purpose": "Board and card hover; off under reduced motion."
+      },
+      {
+        "name": "splash",
+        "value": "~3.5s arrows-in, bag pop, wordmark rise, tagline type, fade",
+        "purpose": "First visit only; final frame under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "max",
+        "value": "1440px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main actions.",
+      "html": "<button class=\"ds-btn-primary\">Send offer</button>",
+      "css": ".ds-btn-primary{background:#0B7A6F;color:#fff;border:0;border-radius:9999px;min-height:44px;padding:0 20px;font:800 15px/1 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.02em;cursor:pointer;transition:background-color .15s}.ds-btn-primary:hover{background:#075A52}.ds-btn-primary:focus-visible{outline:2px solid #0B7A6F;outline-offset:2px}"
+    },
+    {
+      "name": "Amber Request Button",
+      "kind": "button",
+      "refersTo": "button-amber",
+      "description": "The one request action per screen.",
+      "html": "<button class=\"ds-btn-amber\">Post a request</button>",
+      "css": ".ds-btn-amber{background:#FFB020;color:#0F2E2A;border:0;border-radius:9999px;min-height:44px;padding:0 20px;font:800 15px/1 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.02em;cursor:pointer}.ds-btn-amber:hover{filter:brightness(.95)}.ds-btn-amber:focus-visible{outline:2px solid #0B7A6F;outline-offset:2px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions.",
+      "html": "<button class=\"ds-btn-outline\">Cancel</button>",
+      "css": ".ds-btn-outline{background:#fff;color:#0B7A6F;border:1px solid #0B7A6F;border-radius:9999px;min-height:44px;padding:0 20px;font:800 15px/1 'Bricolage Grotesque',system-ui,sans-serif;cursor:pointer}.ds-btn-outline:hover{background:rgba(11,122,111,.1)}.ds-btn-outline:focus-visible{outline:2px solid #0B7A6F;outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Confirms a destructive action.",
+      "html": "<button class=\"ds-btn-danger\">Yes, sign out everywhere</button>",
+      "css": ".ds-btn-danger{background:#B42318;color:#fff;border:0;border-radius:9999px;min-height:44px;padding:0 20px;font:800 15px/1 'Bricolage Grotesque',system-ui,sans-serif;cursor:pointer}.ds-btn-danger:hover{filter:brightness(.9)}.ds-btn-danger:focus-visible{outline:2px solid #0B7A6F;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field.",
+      "html": "<label class=\"ds-field\"><span>Your phone number</span><input placeholder=\"024 123 4567\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;font:700 14px 'Figtree',system-ui,sans-serif;color:#0F2E2A}.ds-field input{min-height:44px;border:1px solid #7B918D;border-radius:12px;padding:0 12px;font:400 16px 'Figtree',system-ui,sans-serif;color:#0F2E2A;caret-color:#0B7A6F}.ds-field input:focus-visible{outline:2px solid #0B7A6F;outline-offset:2px}"
+    },
+    {
+      "name": "Choice Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill checkbox or radio.",
+      "html": "<label class=\"ds-chip\"><input type=\"checkbox\" checked>Furniture</label>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #7B918D;border-radius:9999px;background:#fff;color:#0F2E2A;font:600 15px 'Figtree',system-ui,sans-serif;cursor:pointer}.ds-chip input{position:absolute;opacity:0}.ds-chip:has(:checked){background:#0B7A6F;border-color:#0B7A6F;color:#fff}.ds-chip:hover{border-color:#0B7A6F}"
+    },
+    {
+      "name": "Request Board",
+      "kind": "custom",
+      "refersTo": "board",
+      "description": "Signature: a buyer request as a lettered teal signboard.",
+      "html": "<a class=\"ds-board\" href=\"#\"><span class=\"ds-board-frame\"><span class=\"ds-board-kind\">Retail · Kumasi, Ashanti</span><span class=\"ds-board-title\">Wooden bunk bed for two kids</span><span class=\"ds-board-sub\"><span>Up to GH₵3,000</span><b>2 offers</b></span></span></a>",
+      "css": ".ds-board{display:block;background:#0B7A6F;border-radius:14px;padding:6px;text-decoration:none;transition:background-color .2s ease-out,transform .2s ease-out,box-shadow .2s ease-out}.ds-board:hover{background:#075A52;transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,46,42,.16)}.ds-board:focus-visible{outline:2px solid #fff;outline-offset:2px}.ds-board-frame{display:flex;flex-direction:column;gap:6px;border:1.5px solid rgba(255,255,255,.38);border-radius:10px;padding:14px 16px}.ds-board-kind{color:#FFEFCC;font:700 12px 'Figtree',system-ui,sans-serif}.ds-board-title{color:#fff;font:800 21px/1.12 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.3px}.ds-board-sub{display:flex;justify-content:space-between;color:#E4F2EF;font:400 14px 'Figtree',system-ui,sans-serif}.ds-board-sub b{color:#fff}"
+    },
+    {
+      "name": "Chat Bubbles",
+      "kind": "custom",
+      "refersTo": "bubble-mine",
+      "description": "Mine teal/white, theirs surface/ink.",
+      "html": "<div class=\"ds-chat\"><p class=\"ds-bubble ds-mine\">Hello, is the sofa still available?<small>15:20</small></p><p class=\"ds-bubble ds-theirs\">Yes, it is.<small>15:27</small></p></div>",
+      "css": ".ds-chat{display:flex;flex-direction:column;gap:8px;font:400 16px 'Figtree',system-ui,sans-serif}.ds-bubble{max-width:85%;margin:0;padding:10px 14px;border-radius:18px;display:flex;flex-direction:column;gap:4px}.ds-bubble small{font-size:12px}.ds-mine{align-self:flex-end;background:#0B7A6F;color:#fff;border-bottom-right-radius:6px}.ds-mine small{color:#E4F2EF;align-self:flex-end}.ds-theirs{align-self:flex-start;background:#F5F7F6;color:#0F2E2A;border-bottom-left-radius:6px}.ds-theirs small{color:#4B6360}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Signboard",
+    "overview": "Needam borrows from the hand-lettered shop boards on every Ghanaian street: a request is not a form row but a sign, lettered in heavy display type on a teal board with a thin painted frame. Everything around the sign stays quiet and clean, at the polish of Airbnb and Bolt, so the boards and the amber Request action are the only loud things on a screen.\n\nThe ground is white with cool tinted neutrals. Density is medium: phone first, generous tap targets, one column on phones that widens to grids on laptops. Display type (Bricolage Grotesque 800) carries headings, prices and button labels; Figtree carries everything people read and operate. Depth is mostly flat; shadows appear only where something floats (the search pill, the raised Request button, a lifted board, the auth card).\n\nThe auth card is the system's one piece of glass. Everywhere else surfaces are solid.",
+    "keyCharacteristics": [
+      "Teal boards with a 1.5px white inner frame for every buyer request.",
+      "Bricolage 800 ink prices, 24px on laptop cards and 21px on phone cards.",
+      "Amber reserved for the Request action, unread marks and warnings.",
+      "Pill-shaped buttons, chips and search; 14px cards; 12px fields.",
+      "Glass only on the auth card."
+    ],
+    "rules": [
+      {
+        "name": "The One Loud Thing Rule",
+        "body": "Amber marks the next action or something new. If two amber elements compete on a screen, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brand Pair Rule",
+        "body": "Teal and amber are binding (#0B7A6F, #FFB020) and the logo is never redrawn or recoloured.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lettered Price Rule",
+        "body": "Prices are always Bricolage 800 in ink, never teal or amber. The cedi sign (₵, U+20B5) is in both fonts' latin-ext subset and renders in Bricolage.",
+        "section": "typography"
+      },
+      {
+        "name": "The Display-Is-Earned Rule",
+        "body": "Bricolage is for headings, prices and button labels. Body text, labels and inputs are Figtree.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glass Once Rule",
+        "body": "`backdrop-filter` appears only on the auth card (white 78%, blur 28px, saturate 1.5, over a page dimmed rgba(15,46,42,.28) and blurred 10px), with a solid white fallback. Nowhere else.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Elevation Rule",
+        "body": "A surface declares a border or a shadow, not both.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** show every buyer request as a Board, never as a plain list row.",
+      "**Do** set prices in Bricolage 800 ink at 24px on laptop cards and 21px on phone cards (the responsive PriceTag).",
+      "**Do** keep one amber action per screen: the request.",
+      "**Do** keep 44px touch targets and AA contrast on white, teal and ink.",
+      "**Do** respect `prefers-reduced-motion`: hover lifts and the auth card animation switch off."
+    ],
+    "donts": [
+      "**Don't** use backdrop blur or glass anywhere but the auth card.",
+      "**Don't** put amber text on white or use amber for body copy.",
+      "**Don't** add labels or eyebrows above headings; the heading speaks for itself.",
+      "**Don't** put a coloured stripe down one side of a card; use a full border or a tint.",
+      "**Don't** use emoji or Unicode glyphs as icons; icons are Lucide at one stroke weight.",
+      "**Don't** expose a buyer's phone on any public surface; it appears only inside a chat after they share it."
+    ]
+  }
+}

@@ -137,7 +137,7 @@ test("account page: details, seller links and log out", async ({ browser }) => {
   await expect(page.getByText("Esi Seller")).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit coverage" })).toHaveAttribute("href", "/seller/coverage");
   await expect(page.getByRole("link", { name: "My listings" })).toHaveAttribute("href", "/seller/listings");
-  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/account");
   await expect(page).toHaveURL(/\/account\?auth=signin/);
