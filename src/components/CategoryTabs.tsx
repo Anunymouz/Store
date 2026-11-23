@@ -28,15 +28,16 @@ const BY_SLUG: Record<string, { icon: LucideIcon; label: string }> = {
   other: { icon: Package, label: "Other" },
 };
 
-const BROWSE_PATHS = new Set(["/", "/listings"]);
-
 const icon = (I: LucideIcon) => <I size={24} strokeWidth={1.7} aria-hidden="true" />;
 
-/** Icon category tabs under the search pill on the browse pages; each tab keeps the current search. */
+/**
+ * Icon category tabs under the search pill; each tab keeps the current search. Rendered on every page but
+ * shown only on the browse pages (their <main data-browse>, see globals.css), so server and client always
+ * render the same markup whatever the path (no hydration mismatch) and soft navigation needs no state.
+ */
 export function CategoryTabs({ categories }: { categories: CategoryChoice[] }) {
   const pathname = usePathname();
   const sp = useSearchParams();
-  if (!BROWSE_PATHS.has(pathname)) return null;
 
   const hrefFor = (categoryId: string) => {
     const next = new URLSearchParams(sp);
@@ -59,7 +60,7 @@ export function CategoryTabs({ categories }: { categories: CategoryChoice[] }) {
   ];
 
   return (
-    <div className="border-b border-line">
+    <div className="category-tabs border-b border-line">
       <Tabs
         label="Categories"
         items={items}

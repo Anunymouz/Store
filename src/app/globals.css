@@ -72,3 +72,7 @@
   .splash-arrow, .splash-bag, .splash-word, .splash-tagline { animation: none; }
   .splash-ring { display: none; }
 }
+
+/* Category tabs belong to the browse pages only (src/components/CategoryTabs.tsx). */
+.category-tabs { display: none; }
+body:has(main[data-browse]) .category-tabs { display: block; }

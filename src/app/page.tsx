@@ -16,7 +16,7 @@ const hrefFor = (p: BrowseParams, over: Partial<{ categoryId: string; page: numb
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-4 lg:px-6">
+    <main data-browse className="mx-auto w-full max-w-7xl px-4 py-4 lg:px-6">
       <Suspense fallback={<p className="py-8 text-muted">Loading…</p>}>
         <HomeContent searchParams={searchParams} />
       </Suspense>
