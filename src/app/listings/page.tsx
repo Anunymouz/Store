@@ -2,9 +2,11 @@ import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { gutter } from "@/components/AppShell";
 import { ListingTile } from "@/components/ListingTile";
+import { Pager } from "@/components/Pager";
 import { browseHref, parseBrowseParams } from "@/lib/browse-params";
-import { currentUser } from "@/lib/auth/session";
+import { viewer } from "@/lib/auth/viewer";
 import { prisma } from "@/lib/db";
 import { PAGE_SIZE, searchListings } from "@/lib/listings/service";
 import { listRegions, regionIdForSlug } from "@/lib/regions";
@@ -13,8 +15,8 @@ import { FilterSheet } from "./filter-sheet";
 
 export default function ListingsPage({ searchParams }: PageProps<"/listings">) {
   return (
-    <main data-browse className="mx-auto w-full max-w-7xl px-4 py-4 lg:px-6">
-      <Suspense fallback={<p className="py-8 text-muted">Loading…</p>}>
+    <main data-browse className={`${gutter} pb-12 pt-5 lg:pt-6`}>
+      <Suspense fallback={<p className="py-8 text-muted">Loading listings…</p>}>
         <Listings searchParams={searchParams} />
       </Suspense>
     </main>
@@ -24,7 +26,7 @@ export default function ListingsPage({ searchParams }: PageProps<"/listings">) {
 async function Listings({ searchParams }: { searchParams: PageProps<"/listings">["searchParams"] }) {
   await connection();
   const params = parseBrowseParams(await searchParams);
-  const [jar, hdrs, user] = [await cookies(), await headers(), await currentUser()];
+  const [jar, hdrs, user] = [await cookies(), await headers(), await viewer()];
   // Signed-in users are counted by account so a phone and a laptop (two aid cookies) dedupe as one person.
   const actorKey = user?.id ?? jar.get("aid")?.value ?? "anonymous";
   const regionId = await regionIdForSlug(params.region);
@@ -39,15 +41,17 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/listings">
   ).length;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6">
-      <aside className="hidden lg:block" aria-label="Filters">
-        <h2 className="mb-2 text-lg font-bold text-teal">Filters</h2>
+    <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+      <aside className="hidden self-start rounded-card bg-surface p-5 lg:block" aria-labelledby="filters-title">
+        <h2 id="filters-title" className="font-display mb-4 text-xl text-ink">
+          Filters
+        </h2>
         <FilterForm idPrefix="side" params={params} categories={categories} regions={regions} />
       </aside>
 
-      <section className="flex min-w-0 flex-col gap-4" aria-label="Listings">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-xl font-bold text-teal">
+      <section className="flex min-w-0 flex-col gap-[18px]" aria-label="Items for sale">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-[26px] leading-tight tracking-[-0.6px] text-ink md:text-[30px]">
             {params.q ? (
               <>
                 {total} {total === 1 ? "result" : "results"} for &ldquo;{params.q}&rdquo;
@@ -62,7 +66,7 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/listings">
         </div>
 
         {items.length > 0 ? (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
+          <ul className="grid grid-cols-2 gap-x-3.5 gap-y-6 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
             {items.map((l) => (
               <li key={l.id} className="min-w-0">
                 <ListingTile listing={l} />
@@ -70,36 +74,16 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/listings">
             ))}
           </ul>
         ) : (
-          <p className="rounded-xl bg-white p-4 text-muted">
+          <p className="rounded-card bg-surface p-5 text-muted">
             No listings match.{" "}
-            <Link href="/requests/new" className="font-bold text-teal underline">
+            <Link href={params.q ? `/requests/new?title=${encodeURIComponent(params.q)}` : "/requests/new"} className="font-semibold">
               Post a request
             </Link>{" "}
             and sellers will come to you.
           </p>
         )}
 
-        {totalPages > 1 ? (
-          <div className="flex items-center justify-between">
-            {params.page > 1 ? (
-              <Link href={browseHref("/listings", params, { page: params.page - 1 })} className="flex min-h-11 items-center px-3 font-bold text-teal">
-                Previous
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span className="text-sm text-muted">
-              Page {params.page} of {totalPages}
-            </span>
-            {params.page < totalPages ? (
-              <Link href={browseHref("/listings", params, { page: params.page + 1 })} className="flex min-h-11 items-center px-3 font-bold text-teal">
-                Next
-              </Link>
-            ) : (
-              <span />
-            )}
-          </div>
-        ) : null}
+        <Pager page={params.page} totalPages={totalPages} hrefFor={(page) => browseHref("/listings", params, { page })} />
       </section>
     </div>
   );

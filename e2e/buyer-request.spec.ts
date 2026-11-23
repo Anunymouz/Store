@@ -41,7 +41,7 @@ test.describe("phone", () => {
     await seedListings();
     await page.goto("/");
     await expect(page.getByText("Oak dining table")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "What buyers need" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Fresh near you" })).toBeVisible();
     const request = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Request/ });
     await expect(request).toBeVisible();
     await request.click();
@@ -106,12 +106,15 @@ test.describe("phone", () => {
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("bottom bar hidden; header Post a request opens the form; three columns", async ({ page }) => {
+  test("bottom bar hidden; header Post a request opens the form; visitors get the full-width grid", async ({ page }) => {
     await seedListings();
     await page.goto("/");
     await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
-    await expect(page.getByRole("complementary", { name: "Categories" })).toBeVisible();
-    await expect(page.getByRole("complementary", { name: "What buyers need" })).toBeVisible();
+    // Categories live in the icon tabs under the search pill; the old sidebar is gone.
+    await expect(page.getByRole("navigation", { name: "Categories" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Categories" })).toHaveCount(0);
+    // Spec §3.1: the "What buyers need" rail is for signed-in sellers and importers only (e2e/home.spec.ts).
+    await expect(page.getByRole("complementary", { name: "What buyers need" })).toHaveCount(0);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.getByRole("banner").getByRole("link", { name: "Post a request" }).click();
     await expect(page).toHaveURL(/\/requests\/new\?auth=signin&next=%2Frequests%2Fnew$/);

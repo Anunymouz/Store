@@ -39,12 +39,12 @@ test.describe("splash", () => {
         const box = await splash.boundingBox();
         expect(box).toMatchObject({ x: 0, y: 0, width: size.width, height: size.height });
         // The page loads underneath.
-        await expect(page.getByRole("heading", { name: "What buyers need" })).toBeAttached();
+        await expect(page.getByRole("heading", { name: "Fresh near you" })).toBeAttached();
         await splash.getByRole("button", { name: "Skip" }).click();
         await expect(splash).toHaveCount(0);
 
         await page.reload();
-        await expect(page.getByRole("heading", { name: "What buyers need" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Fresh near you" })).toBeVisible();
         await expect(page.getByTestId("splash")).toHaveCount(0);
       });
     });
@@ -109,7 +109,7 @@ test.describe("splash", () => {
       Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } });
     });
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "What buyers need" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Fresh near you" })).toBeVisible();
   });
 });
 
