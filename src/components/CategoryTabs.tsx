@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   Baby, BrickWall, Briefcase, Car, Dumbbell, LayoutGrid, Laptop, Package, Refrigerator, Shirt, Smartphone, Sofa,
   Sparkles, Sun, Tag, Tv, Wheat, type LucideIcon,
@@ -36,17 +36,16 @@ const icon = (I: LucideIcon) => <I size={24} strokeWidth={1.7} aria-hidden="true
  * render the same markup whatever the path (no hydration mismatch) and soft navigation needs no state.
  */
 export function CategoryTabs({ categories }: { categories: CategoryChoice[] }) {
-  const pathname = usePathname();
   const sp = useSearchParams();
 
   const hrefFor = (categoryId: string) => {
     const next = new URLSearchParams(sp);
-    next.delete("page");
-    next.delete("auth");
+    // Page number and the auth card's params never carry over to another category.
+    for (const k of ["page", "auth", "next", "error", "notice"]) next.delete(k);
     if (categoryId) next.set("category", categoryId);
     else next.delete("category");
-    const s = next.toString();
-    return s ? `${pathname}?${s}` : pathname;
+    // Query-only hrefs resolve against the browse page showing the tabs, so no pathname is needed.
+    return `?${next.toString()}`;
   };
 
   const activeParam = sp.get("category") ?? "";
