@@ -32,6 +32,12 @@ export async function issueCode(
   return code;
 }
 
+/** A dead code's payload is never needed again; clear it so pending data does not linger. */
+async function clearPayload(id: string, payload: Prisma.JsonValue | null): Promise<void> {
+  if (payload === null) return;
+  await prisma.otpCode.updateMany({ where: { id }, data: { payload: Prisma.DbNull } });
+}
+
 export type VerifyCodeResult =
   | { ok: true; payload: Prisma.JsonValue | null }
   | { ok: false; reason: "invalid" | "expired" | "too_many_attempts" };
@@ -53,18 +59,31 @@ export async function verifyCode(
     orderBy: { createdAt: "desc" },
   });
   if (!otp) return { ok: false, reason: "invalid" };
-  if (otp.expiresAt <= now) return { ok: false, reason: "expired" };
-  if (otp.attempts >= OTP_MAX_ATTEMPTS) return { ok: false, reason: "too_many_attempts" };
+  if (otp.expiresAt <= now) {
+    await clearPayload(otp.id, otp.payload);
+    return { ok: false, reason: "expired" };
+  }
+  if (otp.attempts >= OTP_MAX_ATTEMPTS) {
+    await clearPayload(otp.id, otp.payload);
+    return { ok: false, reason: "too_many_attempts" };
+  }
 
   // Atomically reserve an attempt before comparing, so concurrent guesses cannot exceed the limit.
   const reserved = await prisma.otpCode.updateMany({
     where: { id: otp.id, consumedAt: null, attempts: { lt: OTP_MAX_ATTEMPTS } },
     data: { attempts: { increment: 1 } },
   });
-  if (reserved.count === 0) return { ok: false, reason: "too_many_attempts" };
+  if (reserved.count === 0) {
+    await clearPayload(otp.id, otp.payload);
+    return { ok: false, reason: "too_many_attempts" };
+  }
 
   const expected = Buffer.from(otp.codeHash, "hex");
-  if (!timingSafeEqual(expected, hashCode(code))) return { ok: false, reason: "invalid" };
+  if (!timingSafeEqual(expected, hashCode(code))) {
+    // That was the last allowed attempt: the code is dead, so drop its pending data now.
+    if (otp.attempts + 1 >= OTP_MAX_ATTEMPTS) await clearPayload(otp.id, otp.payload);
+    return { ok: false, reason: "invalid" };
+  }
 
   // Atomic consume: only one concurrent verify can win.
   const matched = await prisma.otpCode.updateMany({

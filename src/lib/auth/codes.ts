@@ -1,4 +1,5 @@
-import type { CodePurpose, Prisma } from "@prisma/client";
+import { Prisma, type CodePurpose } from "@prisma/client";
+import { prisma } from "@/lib/db";
 import { z } from "zod";
 import { hit } from "@/lib/auth/rate-limit";
 import { issueCode, verifyCode } from "@/lib/auth/code-core";
@@ -32,6 +33,30 @@ export async function allowCodeSend(email: string, ip: string | undefined, now: 
   }
 }
 
+/**
+ * Issues a code and mails it, WITHOUT charging any limit: callers must have passed `allowCodeSend`.
+ * `email` must already be normalized. Outstanding codes for the same email + purpose are consumed and
+ * their payloads cleared first, so abandoned pending data (e.g. a sign-up's password hash) never lingers.
+ */
+export async function issueAndMailCode(
+  email: string,
+  purpose: CodePurpose,
+  mailer: EmailSender,
+  opts: { subjectOverride?: string; textOverride?: string; payload?: Prisma.InputJsonValue } = {},
+  now: Date = new Date(),
+): Promise<void> {
+  await prisma.otpCode.updateMany({
+    where: { email, purpose, consumedAt: null },
+    data: { consumedAt: now, payload: Prisma.DbNull },
+  });
+  const code = await issueCode({ email, purpose }, EMAIL_CODE_TTL_MINUTES, now, opts.payload);
+  await mailer.send({
+    to: email,
+    subject: opts.subjectOverride ?? "Your Needam code",
+    text: opts.textOverride ?? `Your Needam code is ${code}. It expires in ${EMAIL_CODE_TTL_MINUTES} minutes.`,
+  });
+}
+
 export async function sendEmailCode(
   rawEmail: string,
   purpose: CodePurpose,
@@ -41,21 +66,16 @@ export async function sendEmailCode(
 ): Promise<{ ok: true } | { ok: false; reason: "rate_limited" | "invalid_email" }> {
   const email = normalizeEmail(rawEmail);
   if (!email) return { ok: false, reason: "invalid_email" };
-
   if (!(await allowCodeSend(email, opts.ip, now))) return { ok: false, reason: "rate_limited" };
-
-  const code = await issueCode({ email, purpose }, EMAIL_CODE_TTL_MINUTES, now, opts.payload);
-  await mailer.send({
-    to: email,
-    subject: opts.subjectOverride ?? "Your Needam code",
-    text: opts.textOverride ?? `Your Needam code is ${code}. It expires in ${EMAIL_CODE_TTL_MINUTES} minutes.`,
-  });
+  const { subjectOverride, textOverride, payload } = opts;
+  await issueAndMailCode(email, purpose, mailer, { subjectOverride, textOverride, payload }, now);
   return { ok: true };
 }
 
 /**
  * On success returns the `payload` stored by sendEmailCode (omitted when none). The stored payload is
- * cleared from the row as the code is consumed, so it is returned exactly once.
+ * cleared from the row when the code is consumed, expires or runs out of attempts, so it is returned
+ * at most once.
  */
 export async function verifyEmailCode(
   rawEmail: string,

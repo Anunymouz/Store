@@ -25,6 +25,16 @@ const ALREADY_SUBJECT = "Sign in to Needam";
 const ALREADY_TEXT =
   "Someone tried to create a Needam account with this email. You already have one — sign in instead. If this wasn't you, ignore this email.";
 
+const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
+
+/** Starts a sign-up that must succeed; returns its pendingToken. */
+async function start(mail: ConsoleEmailSender, at: Date, email = EMAIL, role: "BUYER" | "SELLER" = "BUYER", password = PASSWORD) {
+  const r = await startEmailSignUp({ email, password, role }, { mailer: mail }, at);
+  if (r.status !== "code_sent") throw new Error("expected code_sent, got " + JSON.stringify(r));
+  expect(r.pendingToken).toMatch(TOKEN_SHAPE);
+  return r.pendingToken;
+}
+
 async function makeUser(email = EMAIL, password: string | null = PASSWORD) {
   return prisma.user.create({
     data: {
@@ -52,14 +62,12 @@ describe("account service", () => {
 
   describe("sign-up", () => {
     it("full sign-up with code 000000 creates a verified user with roles, session and trusted device", async () => {
-      expect(await startEmailSignUp({ email: EMAIL, password: PASSWORD, role: "SELLER" }, { mailer: mail }, T0)).toEqual({
-        status: "code_sent",
-      });
+      const pendingToken = await start(mail, T0, EMAIL, "SELLER");
       expect(mail.sent).toHaveLength(1);
       expect(mail.sent[0].text).toContain("000000");
       expect(await prisma.user.count()).toBe(0);
 
-      const r = await completeEmailSignUp({ email: EMAIL, code: "000000", name: "  Ama Mensah  " }, { mailer: mail }, min(1));
+      const r = await completeEmailSignUp({ email: EMAIL, code: "000000", name: "  Ama Mensah  ", pendingToken }, { mailer: mail }, min(1));
       expect(r.status).toBe("signed_in");
       if (r.status !== "signed_in") return;
       const user = await prisma.user.findUniqueOrThrow({ where: { id: r.userId } });
@@ -74,8 +82,8 @@ describe("account service", () => {
     });
 
     it("dedupes roles for a BUYER sign-up", async () => {
-      await startEmailSignUp({ email: EMAIL, password: PASSWORD, role: "BUYER" }, { mailer: mail }, T0);
-      const r = await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama" }, { mailer: mail }, min(1));
+      const pendingToken = await start(mail, T0);
+      const r = await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama", pendingToken }, { mailer: mail }, min(1));
       if (r.status !== "signed_in") throw new Error("expected signed_in");
       const user = await prisma.user.findUniqueOrThrow({ where: { id: r.userId } });
       expect(user.roles).toEqual(["BUYER"]);
@@ -83,22 +91,19 @@ describe("account service", () => {
     });
 
     it("clears the pending password hash from the code row after verify", async () => {
-      await startEmailSignUp({ email: EMAIL, password: PASSWORD, role: "BUYER" }, { mailer: mail }, T0);
+      const pendingToken = await start(mail, T0);
       const pending = await prisma.otpCode.findFirstOrThrow();
       expect(pending.payload).toMatchObject({ role: "BUYER" });
       expect(JSON.stringify(pending.payload)).not.toContain(PASSWORD);
-      await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama" }, { mailer: mail }, min(1));
+      await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama", pendingToken }, { mailer: mail }, min(1));
       const rows = await prisma.otpCode.findMany();
       expect(rows.every((row) => row.payload === null)).toBe(true);
     });
 
     it("works with mixed-case emails on both steps", async () => {
-      expect(
-        (await startEmailSignUp({ email: "  Ama@Example.COM ", password: PASSWORD, role: "BUYER" }, { mailer: mail }, T0))
-          .status,
-      ).toBe("code_sent");
+      const pendingToken = await start(mail, T0, "  Ama@Example.COM ");
       expect(mail.sent[0].to).toBe(EMAIL);
-      const r = await completeEmailSignUp({ email: "AMA@example.com", code: "000000", name: "Ama" }, { mailer: mail }, min(1));
+      const r = await completeEmailSignUp({ email: "AMA@example.com", code: "000000", name: "Ama", pendingToken }, { mailer: mail }, min(1));
       expect(r.status).toBe("signed_in");
       expect((await prisma.user.findFirstOrThrow()).email).toBe(EMAIL);
     });
@@ -106,15 +111,17 @@ describe("account service", () => {
     it("existing email: returns code_sent, sends the 'already have an account' mail, any code fails, user unchanged", async () => {
       const existing = await makeUser();
       const r = await startEmailSignUp({ email: "AMA@example.com", password: "another-pass-77", role: "SELLER" }, { mailer: mail }, T0);
-      expect(r).toEqual({ status: "code_sent" });
+      expect(r).toEqual({ status: "code_sent", pendingToken: expect.stringMatching(TOKEN_SHAPE) });
+      if (r.status !== "code_sent") return;
+      const pendingToken = r.pendingToken;
       expect(mail.sent).toEqual([{ to: EMAIL, subject: ALREADY_SUBJECT, text: ALREADY_TEXT }]);
       expect(await prisma.otpCode.count()).toBe(0);
 
-      expect(await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Mallory" }, { mailer: mail }, min(1))).toEqual({
+      expect(await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Mallory", pendingToken }, { mailer: mail }, min(1))).toEqual({
         status: "error",
         code: "invalid_code",
       });
-      expect(await completeEmailSignUp({ email: EMAIL, code: "123456", name: "Mallory" }, { mailer: mail }, min(1))).toEqual({
+      expect(await completeEmailSignUp({ email: EMAIL, code: "123456", name: "Mallory", pendingToken }, { mailer: mail }, min(1))).toEqual({
         status: "error",
         code: "invalid_code",
       });
@@ -176,24 +183,72 @@ describe("account service", () => {
     });
 
     it("rejects a bad name without consuming the code", async () => {
-      await startEmailSignUp({ email: EMAIL, password: PASSWORD, role: "BUYER" }, { mailer: mail }, T0);
-      expect(await completeEmailSignUp({ email: EMAIL, code: "000000", name: " A " }, { mailer: mail }, min(1))).toEqual({
+      const pendingToken = await start(mail, T0);
+      expect(await completeEmailSignUp({ email: EMAIL, code: "000000", name: " A ", pendingToken }, { mailer: mail }, min(1))).toEqual({
         status: "error",
         code: "invalid_name",
       });
-      expect(await completeEmailSignUp({ email: EMAIL, code: "000000", name: "x".repeat(61) }, { mailer: mail }, min(1))).toEqual({
+      expect(await completeEmailSignUp({ email: EMAIL, code: "000000", name: "x".repeat(61), pendingToken }, { mailer: mail }, min(1))).toEqual({
         status: "error",
         code: "invalid_name",
       });
-      expect((await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama" }, { mailer: mail }, min(1))).status).toBe(
+      expect((await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama", pendingToken }, { mailer: mail }, min(1))).status).toBe(
         "signed_in",
       );
     });
 
+    it("a second start by someone else cannot hijack the victim's pending sign-up", async () => {
+      const victimToken = await start(mail, T0, EMAIL, "BUYER", PASSWORD);
+      await start(mail, min(1), EMAIL, "SELLER", "attacker-chosen-pw-1");
+      expect(
+        await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama", pendingToken: victimToken }, { mailer: mail }, min(2)),
+      ).toEqual({ status: "error", code: "invalid_code" });
+      expect(await prisma.user.count()).toBe(0);
+    });
+
+    it("a sign-up only completes with the token from its own start", async () => {
+      await start(mail, T0);
+      expect(
+        await completeEmailSignUp(
+          { email: EMAIL, code: "000000", name: "Ama", pendingToken: "A".repeat(43) },
+          { mailer: mail },
+          min(1),
+        ),
+      ).toEqual({ status: "error", code: "invalid_code" });
+      const pendingToken = await start(mail, min(2));
+      expect((await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama", pendingToken }, { mailer: mail }, min(3))).status).toBe(
+        "signed_in",
+      );
+    });
+
+    it("the pending payload stores only a hash of the pendingToken", async () => {
+      const pendingToken = await start(mail, T0);
+      expect(JSON.stringify((await prisma.otpCode.findFirstOrThrow()).payload)).not.toContain(pendingToken);
+    });
+
+    it("two starts then an expiry leave every payload null", async () => {
+      await start(mail, T0);
+      const pendingToken = await start(mail, min(1));
+      expect(
+        await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama", pendingToken }, { mailer: mail }, min(30)),
+      ).toEqual({ status: "error", code: "invalid_code" });
+      const rows = await prisma.otpCode.findMany();
+      expect(rows).toHaveLength(2);
+      expect(rows.every((row) => row.payload === null)).toBe(true);
+    });
+
+    it("running out of attempts clears the payload", async () => {
+      const pendingToken = await start(mail, T0);
+      for (let i = 0; i < 5; i++) {
+        await completeEmailSignUp({ email: EMAIL, code: "123456", name: "Ama", pendingToken }, { mailer: mail }, min(1));
+      }
+      expect((await prisma.otpCode.findFirstOrThrow()).payload).toBeNull();
+    });
+
     it("returns invalid_code when the email gets taken between start and complete (race)", async () => {
-      await startEmailSignUp({ email: EMAIL, password: PASSWORD, role: "BUYER" }, { mailer: mail }, T0);
+      const pendingToken = await start(mail, T0);
       await makeUser(); // e.g. a Google sign-up landed in between
-      expect(await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama" }, { mailer: mail }, min(1))).toEqual({
+      expect(await completeEmailSignUp({ email: EMAIL, code: "000000", name: "Ama", pendingToken }, { mailer: mail }, min(1))).toEqual({
         status: "error",
         code: "invalid_code",
       });
@@ -381,6 +436,54 @@ describe("account service", () => {
       expect(
         (await completePasswordReset({ email: EMAIL, code: "000000", newPassword: "fresh-plantain-9" }, ctx, min(1))).status,
       ).toBe("signed_in");
+    });
+  });
+
+  describe("no account enumeration", () => {
+    it("3 resets then a sign-up give identical results for a real and an unknown email", async () => {
+      await makeUser();
+      const ghost = "ghost@example.com";
+      for (let i = 0; i < 3; i++) {
+        expect(await startPasswordReset({ email: EMAIL }, { mailer: mail }, min(i))).toEqual({ status: "code_sent" });
+        expect(await startPasswordReset({ email: ghost }, { mailer: mail }, min(i))).toEqual({ status: "code_sent" });
+      }
+      const real = await startEmailSignUp({ email: EMAIL, password: PASSWORD, role: "BUYER" }, { mailer: mail }, min(4));
+      const unknown = await startEmailSignUp({ email: ghost, password: PASSWORD, role: "BUYER" }, { mailer: mail }, min(4));
+      expect(real).toEqual({ status: "error", field: "email", code: "rate_limited" });
+      expect(unknown).toEqual(real);
+    });
+
+    it("resets for unknown emails charge the IP budget too", async () => {
+      await makeUser();
+      const ctx = { mailer: mail, ip: "9.9.9.9" };
+      for (let i = 0; i < 10; i++) await startPasswordReset({ email: `nobody${i}@example.com` }, ctx, T0);
+      await startPasswordReset({ email: EMAIL }, ctx, T0);
+      expect(mail.sent).toHaveLength(0);
+    });
+
+    it("a mail outage looks the same for real and unknown emails on reset", async () => {
+      await makeUser();
+      const broken = { send: vi.fn().mockRejectedValue(new Error("smtp down")) };
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(await startPasswordReset({ email: EMAIL }, { mailer: broken }, T0)).toEqual({ status: "code_sent" });
+      expect(await startPasswordReset({ email: "ghost@example.com" }, { mailer: broken }, T0)).toEqual({ status: "code_sent" });
+      expect(broken.send).toHaveBeenCalledTimes(1);
+    });
+
+    it("a mail outage on the login code still returns code_required", async () => {
+      await makeUser();
+      const broken = { send: vi.fn().mockRejectedValue(new Error("smtp down")) };
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(await emailSignIn({ email: EMAIL, password: PASSWORD }, { mailer: broken }, T0)).toEqual({ status: "code_required" });
+    });
+
+    it("an exhausted code-ip budget cannot suppress the login code after a correct password", async () => {
+      await makeUser();
+      const ctx = { mailer: mail, ip: "6.6.6.6" };
+      for (let i = 0; i < 10; i++) await startPasswordReset({ email: `nobody${i}@example.com` }, ctx, T0);
+      expect(await emailSignIn({ email: EMAIL, password: PASSWORD }, ctx, min(1))).toEqual({ status: "code_required" });
+      expect(mail.sent).toHaveLength(1);
+      expect(mail.sent[0].to).toBe(EMAIL);
     });
   });
 
