@@ -64,36 +64,88 @@ enum DemandEventType {
 }
 
 model User {
-  id          String   @id @default(cuid())
-  phone       String   @unique // E.164: +233 followed by 9 digits
-  name        String?
-  primaryRole Role?
-  roles       Role[]
-  createdAt   DateTime @default(now())
+  id              String    @id @default(cuid())
+  phone           String?   @unique // E.164: +233 followed by 9 digits; optional since email auth
+  email           String?   @unique
+  passwordHash    String?
+  emailVerifiedAt DateTime?
+  name            String?
+  primaryRole     Role?
+  roles           Role[]
+  createdAt       DateTime  @default(now())
 
-  sessions      Session[]
-  images        Image[]
-  coverage      SellerCoverage[]
-  requests      Request[]
-  offers        Offer[]
-  listings      Listing[]
-  buyerConvos   Conversation[]   @relation("ConversationBuyer")
-  sellerConvos  Conversation[]   @relation("ConversationSeller")
-  messages      Message[]
-  notifications Notification[]
-  planGrants    PlanGrant[]
+  sessions       Session[]
+  images         Image[]
+  coverage       SellerCoverage[]
+  requests       Request[]
+  offers         Offer[]
+  listings       Listing[]
+  buyerConvos    Conversation[]   @relation("ConversationBuyer")
+  sellerConvos   Conversation[]   @relation("ConversationSeller")
+  messages       Message[]
+  notifications  Notification[]
+  planGrants     PlanGrant[]
+  oauthAccounts  OAuthAccount[]
+  trustedDevices TrustedDevice[]
+}
+
+enum OAuthProvider {
+  GOOGLE
+  APPLE
+}
+
+enum CodePurpose {
+  signup
+  login
+  reset
+}
+
+model OAuthAccount {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       OAuthProvider
+  providerUserId String
+  email          String?
+  createdAt      DateTime      @default(now())
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model TrustedDevice {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
 }
 
 model OtpCode {
-  id         String    @id @default(cuid())
-  phone      String
+  id         String       @id @default(cuid())
+  phone      String?
+  email      String?
+  purpose    CodePurpose?
+  payload    Json?
   codeHash   String
   expiresAt  DateTime
-  attempts   Int       @default(0)
+  attempts   Int          @default(0)
   consumedAt DateTime?
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime     @default(now())
 
   @@index([phone, createdAt])
+  @@index([email, purpose, createdAt])
 }
 
 model Session {
