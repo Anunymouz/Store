@@ -29,6 +29,8 @@ export default defineConfig({
     env: {
       DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
       OTP_TEST_MODE: "1",
+      // Each e2e browser context sends its own x-forwarded-for (e2e/helpers/auth.ts freshIp); trust one hop.
+      TRUSTED_PROXY_HOPS: "1",
     },
   },
 });

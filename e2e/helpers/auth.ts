@@ -8,7 +8,7 @@ export const TEST_CODE = "000000";
 export const newEmail = (who = "user") => `${who}.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}@example.com`;
 
 /**
- * The server rate-limits code sends and password tries per client IP (first `x-forwarded-for` value). Every
+ * The server rate-limits code sends and password tries per client IP (the e2e server trusts one x-forwarded-for hop: TRUSTED_PROXY_HOPS=1). Every
  * e2e browser shares one real IP, so each context gets its own made-up one; per-email limits still apply.
  */
 export async function freshIp(context: BrowserContext): Promise<void> {

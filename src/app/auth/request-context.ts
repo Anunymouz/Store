@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { clientIp } from "@/app/auth/steps";
 import type { AccountCtx } from "@/lib/auth/account";
 import { readDeviceCookie } from "@/lib/auth/devices";
 import { getEmailSender, type EmailSender } from "@/lib/email";
+import { clientIp } from "@/lib/net/client-ip";
 
 /**
  * A mailer that queues every send to run after the response (Next's `after()`), so whether a mail goes out
@@ -23,7 +23,7 @@ export function deferredMailer(): EmailSender {
   };
 }
 
-/** The account-service context for this request: client IP, this browser's device token, deferred mail. */
+/** The account-service context for this request: client IP (trusted hops only), this browser's device token, deferred mail. */
 export async function authCtx(): Promise<AccountCtx> {
   return { ip: clientIp(await headers()), deviceToken: await readDeviceCookie(), mailer: deferredMailer() };
 }

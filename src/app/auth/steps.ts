@@ -85,9 +85,3 @@ const NOTICES: Record<string, string> = {
 };
 
 export const authNotice = (code: unknown): string | undefined => lookup(NOTICES, code);
-
-/** The client IP for rate limits: first `x-forwarded-for` hop, else `x-real-ip`. */
-export function clientIp(h: Headers): string | undefined {
-  const first = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return first || h.get("x-real-ip")?.trim() || undefined;
-}

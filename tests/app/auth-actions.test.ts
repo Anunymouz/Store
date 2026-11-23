@@ -65,6 +65,7 @@ beforeEach(async () => {
   for (const k of [...reqHeaders.keys()]) reqHeaders.delete(k);
   reqHeaders.set("x-forwarded-for", `10.0.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`);
   process.env.OTP_TEST_MODE = "1";
+  process.env.TRUSTED_PROXY_HOPS = "1"; // the random x-forwarded-for above is the client IP
 });
 
 describe("sign-up", () => {
