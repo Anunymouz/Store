@@ -25,7 +25,7 @@ export function OwnerPanel({ request, offers }: { request: PublicRequestView; of
             {offers.map((o) => (
               <li key={o.id} className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-white p-4">
                 <div className="flex flex-col gap-0.5">
-                  <PriceTag pesewas={o.pricePesewas} size="phone" className="md:text-[24px]" />
+                  <PriceTag pesewas={o.pricePesewas} size="responsive" />
                   <p className="text-sm font-semibold text-muted">{o.seller.name}</p>
                 </div>
                 <p className="break-words">{o.note}</p>

@@ -22,7 +22,7 @@ export function ListingTile({ listing }: { listing: ListingCard }) {
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <PriceTag pesewas={listing.pricePesewas} size="phone" className="md:text-[24px]" />
+        <PriceTag pesewas={listing.pricePesewas} size="responsive" />
         <p className="line-clamp-2 break-words text-[15px] font-medium">{listing.title}</p>
         <p className="truncate text-sm text-muted">{place}</p>
       </div>

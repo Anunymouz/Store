@@ -61,6 +61,10 @@ test.describe("seller", () => {
     }
     await sendOffer(page, extraIds[4], "1500");
     await expect(page.locator("main").getByRole("alert")).toHaveText("You've used your 5 free offers today. They reset at midnight.");
+    // On the feed the cap is a standing fact, announced politely.
+    await page.goto("/seller/feed");
+    await expect(page.locator("main").getByRole("status").filter({ hasText: "You've used your 5 free offers today." })).toBeVisible();
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
 
     // Create a listing.
     await page.goto("/listings/new");
@@ -140,11 +144,14 @@ for (const width of [360, 768, 1440]) {
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 
-  test(`no horizontal scroll at ${width}px on /seller/feed`, async ({ browser }) => {
+  test(`no horizontal scroll at ${width}px on /seller/feed and /seller/coverage`, async ({ browser }) => {
     await seedFurnitureRequest(`Wide title ${"x".repeat(60)} ${tag()}`);
     const { ctx, page } = await viewAsSeller(browser, width);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await overflow(page), "/seller/feed").toBeLessThanOrEqual(0);
+    await page.goto("/seller/coverage");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await overflow(page), "/seller/coverage").toBeLessThanOrEqual(0);
     await ctx.close();
   });
 }

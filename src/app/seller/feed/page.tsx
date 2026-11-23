@@ -71,7 +71,9 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/seller/feed">[
         ) : null}
       </div>
       {left === 0 ? (
-        <Notice tone="alert">You&apos;ve used your {FREE_DAILY_OFFER_CAP} free offers today. They reset at midnight.</Notice>
+        <Notice tone="alert" polite>
+          You&apos;ve used your {FREE_DAILY_OFFER_CAP} free offers today. They reset at midnight.
+        </Notice>
       ) : null}
 
       {requests.length > 0 ? (

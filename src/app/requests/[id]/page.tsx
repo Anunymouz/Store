@@ -107,7 +107,7 @@ async function RequestContent({
             <>
               <div className="flex min-w-0 flex-col gap-2">
                 <h2 className="flex flex-wrap items-baseline gap-x-2 font-display text-[20px] text-ink">
-                  Your offer: <PriceTag pesewas={myOffer.pricePesewas} size="phone" className="md:text-[24px]" />
+                  Your offer: <PriceTag pesewas={myOffer.pricePesewas} size="responsive" />
                 </h2>
                 <p className="break-words">{myOffer.note}</p>
                 <p className="text-sm text-muted">Available: {myOffer.availability}</p>

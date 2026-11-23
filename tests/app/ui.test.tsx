@@ -10,6 +10,9 @@ import { Input } from "@/components/ui/Input";
 import { Tabs } from "@/components/ui/Tabs";
 import { Sheet } from "@/components/ui/Sheet";
 import { ChoiceChip } from "@/components/ui/ChoiceChip";
+import { Notice } from "@/components/ui/Notice";
+import { StickyAction } from "@/components/StickyAction";
+import { BottomNav } from "@/components/BottomNav";
 
 describe("PriceTag", () => {
   it("formats GH₵ and uses the card size class (24px)", () => {
@@ -21,6 +24,31 @@ describe("PriceTag", () => {
   it("phone is 21px and page is 36px", () => {
     expect(renderToStaticMarkup(<PriceTag pesewas={450000} size="phone" />)).toContain("text-[21px]");
     expect(renderToStaticMarkup(<PriceTag pesewas={450000} size="page" />)).toContain("text-[36px]");
+  });
+  it("responsive is 21px, then 24px from md", () => {
+    const html = renderToStaticMarkup(<PriceTag pesewas={450000} size="responsive" />);
+    expect(html).toContain("text-[21px]");
+    expect(html).toContain("md:text-[24px]");
+  });
+});
+
+describe("Notice", () => {
+  it("alert is assertive by default", () => {
+    expect(renderToStaticMarkup(<Notice tone="alert">x</Notice>)).toContain('role="alert"');
+  });
+  it("a polite alert keeps the amber look but is announced as a status", () => {
+    const html = renderToStaticMarkup(<Notice tone="alert" polite>x</Notice>);
+    expect(html).toContain('role="status"');
+    expect(html).toContain("bg-amber-tint");
+  });
+});
+
+describe("bottom bar height", () => {
+  it("BottomNav and StickyAction share the --bottom-nav-h variable", () => {
+    expect(renderToStaticMarkup(<StickyAction>x</StickyAction>)).toContain("var(--bottom-nav-h)");
+    expect(renderToStaticMarkup(<BottomNav />)).toContain("var(--bottom-nav-h)");
+    const css = readFileSync(path.resolve(__dirname, "../../src/app/globals.css"), "utf8");
+    expect(css).toMatch(/--bottom-nav-h:\s*\d+px/);
   });
 });
 

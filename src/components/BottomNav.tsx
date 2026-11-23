@@ -18,7 +18,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 flex items-end border-t border-line bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] items-end border-t border-line bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <NavLink href="/" className={item}>
         <House size={22} strokeWidth={1.9} aria-hidden="true" />

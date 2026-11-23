@@ -24,6 +24,9 @@
   --font-sans: var(--font-figtree), system-ui, sans-serif;
 }
 
+/* Height of the phone/tablet bottom bar (BottomNav), not counting the safe-area inset. StickyAction sits on top of it. */
+:root { --bottom-nav-h: 57px; }
+
 @layer base {
   body {
     background: #fff;
