@@ -65,7 +65,7 @@ export function ChooseStep({
         <PlaceFields {...place} />
         <CardTitle>What brings you to Needam?</CardTitle>
         {messages}
-        <RoleTiles selected={role ?? "BUYER"} />
+        <RoleTiles selected={role} />
         <ProviderButtons providers={providers} returnTo={returnTo} />
         <EmailDivider />
         <EmailStep mode="signup" email={email} />

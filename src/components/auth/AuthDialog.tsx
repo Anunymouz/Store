@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
+import { currentOpener, forgetOpener } from "@/components/auth/opener";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -44,6 +45,36 @@ export function AuthDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
+  // Set once the card is leaving, so the cancel (Esc) and close paths never navigate twice.
+  const leaving = useRef(false);
+  const leave = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    router.replace(closeHref, { scroll: false });
+  };
+
+  // Remember what opened the card (the link or button focused when it appeared) and give focus back to it
+  // once the card is gone; else to <main>. Best effort: skipped while an auth card is still visible.
+  useEffect(() => {
+    const active = document.activeElement;
+    const focused = active instanceof HTMLElement && active !== document.body && !ref.current?.contains(active) ? active : null;
+    const opener = currentOpener() ?? focused;
+    return () => {
+      requestAnimationFrame(() => {
+        // Next may keep the old card in a hidden <Activity>, so only a visible card counts as still open.
+        const stillOpen = [...document.querySelectorAll("dialog.auth-card")].some((d) => d.checkVisibility());
+        if (stillOpen) return;
+        forgetOpener();
+        // The opener may have been re-rendered meanwhile; openers carry data-auth-opener to be found again.
+        const tag = opener?.dataset.authOpener;
+        const again = tag ? document.querySelector<HTMLElement>(`[data-auth-opener="${CSS.escape(tag)}"]`) : null;
+        const target = (opener?.isConnected ? opener : again) ?? document.querySelector<HTMLElement>("main");
+        if (!target) return;
+        if (target.tagName === "MAIN" && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+        target.focus({ preventScroll: true });
+      });
+    };
+  }, []);
 
   useEffect(() => {
     const d = ref.current;
@@ -68,7 +99,12 @@ export function AuthDialog({
         onKeyDown={trapTab}
         onCancel={(e) => {
           e.preventDefault();
-          router.replace(closeHref, { scroll: false });
+          leave();
+        }}
+        // Safety net: if the dialog closes any other way, the URL must still drop the card's params. The
+        // close event is queued, so the close-then-showModal promotion above arrives here already open again.
+        onClose={(e) => {
+          if (!e.currentTarget.open) leave();
         }}
       >
         <div className="mb-4 flex min-h-11 items-center justify-between gap-3">

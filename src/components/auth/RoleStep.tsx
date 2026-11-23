@@ -9,7 +9,7 @@ export function RoleStep({ place, error }: { place: Place; error?: string }) {
       <PlaceFields {...place} />
       <CardTitle>What brings you to Needam?</CardTitle>
       {error ? <CardMessage tone="error">{error}</CardMessage> : null}
-      <RoleTiles selected="BUYER" />
+      <RoleTiles />
       <button type="submit" className={`${primaryButtonClass} mt-1`}>
         Continue
       </button>

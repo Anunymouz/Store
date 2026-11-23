@@ -124,6 +124,8 @@ html:has(.auth-card[open]) { overflow: hidden; }
 /* Without JS, React leaves streamed content in its hidden holder at the end of <body>. The card is fixed-position,
    so it can show from there: that keeps sign-in working with JavaScript off. With JS the holder is gone at once. */
 @layer nojs {
+  /* Guarded by e2e/auth.spec.ts "without JavaScript › email sign-up works end to end": if React changes its
+     streaming holder, that test fails. */
   [hidden]:has(> .auth-scrim) { display: contents !important; }
 }
 

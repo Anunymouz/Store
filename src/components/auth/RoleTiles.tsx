@@ -7,8 +7,12 @@ const TILES: { role: Role; title: string; sub: string; Icon: typeof Store }[] = 
   { role: "IMPORTER", title: "I import in bulk", sub: "Wholesale requests and demand data", Icon: Container },
 ];
 
-/** "What brings you to Needam?" as three radio tiles (name="role"); real radios, so they work without JS. */
-export function RoleTiles({ selected }: { selected: Role }) {
+/**
+ * "What brings you to Needam?" as three radio tiles (name="role"); real radios, so they work without JS.
+ * Nothing is preselected (a real choice; the radios are required and the server checks the role too);
+ * `selected` only restores a choice the user already made, e.g. after an error.
+ */
+export function RoleTiles({ selected }: { selected?: Role }) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="sr-only">Your role</legend>
