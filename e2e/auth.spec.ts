@@ -71,6 +71,56 @@ for (const viewport of [
       await expect(page).toHaveURL(/\/requests\/new$/);
       await expect(page.getByLabel("What do you need?")).toBeVisible();
     });
+
+    test("wrong password and unknown email show the identical message", async ({ page, browser }) => {
+      const setup = await browser.newContext();
+      const { email } = await signUp(await setup.newPage(), { role: "BUYER" });
+      await setup.close();
+
+      const attempt = async (who: string) => {
+        await page.goto("/?auth=signin");
+        const card = authCard(page);
+        await card.getByLabel("Email").fill(who);
+        await card.getByLabel("Password", { exact: true }).fill("not the password");
+        await card.getByRole("button", { name: "Sign in", exact: true }).click();
+        await expect(card.getByRole("alert")).toBeVisible();
+        return { text: await card.getByRole("alert").textContent(), url: page.url() };
+      };
+      const wrong = await attempt(email);
+      const unknown = await attempt(newEmail("nobody"));
+      expect(wrong.text).toBe("Email or password is wrong.");
+      expect(unknown).toEqual(wrong);
+    });
+
+    test("Esc and the close button remove only the card's params", async ({ page }) => {
+      await page.goto("/listings?condition=USED");
+      await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
+      await expect(authCard(page)).toBeVisible();
+      await expect(page.getByLabel("Email")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(authCard(page)).toHaveCount(0);
+      await expect(page).toHaveURL(/\/listings\?condition=USED$/);
+      // Focus goes back to what opened the card.
+      await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeFocused();
+
+      await page.goto("/listings?condition=USED&auth=signup");
+      await authCard(page).getByRole("link", { name: "Close" }).click();
+      await expect(authCard(page)).toHaveCount(0);
+      await expect(page).toHaveURL(/\/listings\?condition=USED$/);
+    });
+
+    test("focus stays inside the card", async ({ page }) => {
+      await page.goto("/?auth=signin");
+      await expect(authCard(page).getByLabel("Email")).toBeFocused();
+      for (let i = 0; i < 15; i++) {
+        await page.keyboard.press("Tab");
+        expect(await page.evaluate(() => Boolean(document.activeElement?.closest("dialog.auth-card")))).toBe(true);
+      }
+      for (let i = 0; i < 15; i++) {
+        await page.keyboard.press("Shift+Tab");
+        expect(await page.evaluate(() => Boolean(document.activeElement?.closest("dialog.auth-card")))).toBe(true);
+      }
+    });
   });
 }
 
@@ -86,54 +136,6 @@ test.describe("auth card details", () => {
     await page.goto(`/login?next=${encodeURIComponent("/requests/new")}`);
     await expect(page).toHaveURL(/\/\?auth=signin&next=%2Frequests%2Fnew$/);
     await expect(authCard(page)).toBeVisible();
-  });
-
-  test("wrong password and unknown email show the identical message", async ({ page, browser }) => {
-    const setup = await browser.newContext();
-    const { email } = await signUp(await setup.newPage(), { role: "BUYER" });
-    await setup.close();
-
-    const attempt = async (who: string) => {
-      await page.goto("/?auth=signin");
-      const card = authCard(page);
-      await card.getByLabel("Email").fill(who);
-      await card.getByLabel("Password", { exact: true }).fill("not the password");
-      await card.getByRole("button", { name: "Sign in", exact: true }).click();
-      await expect(card.getByRole("alert")).toBeVisible();
-      return { text: await card.getByRole("alert").textContent(), url: page.url() };
-    };
-    const wrong = await attempt(email);
-    const unknown = await attempt(newEmail("nobody"));
-    expect(wrong.text).toBe("Email or password is wrong.");
-    expect(unknown).toEqual(wrong);
-  });
-
-  test("Esc and the close button remove only the card's params", async ({ page }) => {
-    await page.goto("/listings?condition=USED");
-    await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
-    await expect(authCard(page)).toBeVisible();
-    await expect(page.getByLabel("Email")).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(authCard(page)).toHaveCount(0);
-    await expect(page).toHaveURL(/\/listings\?condition=USED$/);
-
-    await page.goto("/listings?condition=USED&auth=signup");
-    await authCard(page).getByRole("link", { name: "Close" }).click();
-    await expect(authCard(page)).toHaveCount(0);
-    await expect(page).toHaveURL(/\/listings\?condition=USED$/);
-  });
-
-  test("focus stays inside the card", async ({ page }) => {
-    await page.goto("/?auth=signin");
-    await expect(authCard(page).getByLabel("Email")).toBeFocused();
-    for (let i = 0; i < 15; i++) {
-      await page.keyboard.press("Tab");
-      expect(await page.evaluate(() => Boolean(document.activeElement?.closest("dialog.auth-card")))).toBe(true);
-    }
-    for (let i = 0; i < 15; i++) {
-      await page.keyboard.press("Shift+Tab");
-      expect(await page.evaluate(() => Boolean(document.activeElement?.closest("dialog.auth-card")))).toBe(true);
-    }
   });
 
   test("closing the card on a page that needs an account goes home", async ({ page }) => {
@@ -167,6 +169,7 @@ test.describe("auth card details", () => {
   test("a wrong code shows the binding message", async ({ page }) => {
     await page.goto("/?auth=signup");
     const card = authCard(page);
+    await card.getByText("I want to buy", { exact: true }).click();
     await card.getByLabel("Email").fill(newEmail("wrongcode"));
     await card.getByLabel("Create a password").fill(PASSWORD);
     await card.getByRole("button", { name: "Continue" }).click();
@@ -188,6 +191,8 @@ test.describe("auth card details", () => {
     await expect(page).toHaveURL(/\/requests\/new\?auth=role&next=%2Frequests%2Fnew$/);
     const card = authCard(page);
     await expect(card.getByRole("heading", { name: "What brings you to Needam?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "One more step" })).toBeAttached(); // placeholder underneath
+    expect(await card.locator('input[name="role"]:checked').count()).toBe(0); // no preselected role
     for (const tile of ["I want to buy", "I sell", "I import in bulk"]) await expect(card.getByText(tile, { exact: true })).toBeVisible();
     await card.getByText("I want to buy", { exact: true }).click();
     await card.getByRole("button", { name: "Continue" }).click();
