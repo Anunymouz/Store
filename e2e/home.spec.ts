@@ -71,6 +71,7 @@ test.describe("laptop 1440", () => {
       await expect(rail).toBeVisible();
       await expect(rail.getByRole("link", { name: new RegExp(requestTitle) })).toHaveAttribute("href", `/requests/${requestId}`);
       await expect(rail.getByText(BANNER)).toBeVisible();
+      await expect(rail.getByRole("link", { name: "More for you" })).toHaveAttribute("href", "/seller/feed");
       expect(await columns(page)).toBe(4);
       // The rail sits to the right of the grid.
       expect((await rail.boundingBox())!.x).toBeGreaterThan((await itemsGrid(page).boundingBox())!.x + 600);
@@ -87,6 +88,19 @@ test.describe("laptop 1440", () => {
     expect(await price.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Bricolage");
     expect(await price.evaluate((el) => getComputedStyle(el).fontSize)).toBe("24px");
   });
+});
+
+test("the raw home HTML carries no request title for a visitor or a buyer", async ({ page, browser }) => {
+  const { requestTitle } = await seed();
+  // Streamed boundaries end up in the same response body, so a rail rendered then hidden would show here.
+  const visitorHtml = await (await page.request.get("/")).text();
+  expect(visitorHtml).toContain("Fresh near you");
+  expect(visitorHtml).not.toContain(requestTitle);
+  const buyer = await signedInPage(browser, "BUYER");
+  const buyerHtml = await (await buyer.request.get("/")).text();
+  expect(buyerHtml).toContain("Fresh near you");
+  expect(buyerHtml).not.toContain(requestTitle);
+  await buyer.context().close();
 });
 
 test("a shared request link opens signed out", async ({ page }) => {

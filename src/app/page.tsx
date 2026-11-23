@@ -18,8 +18,8 @@ type SP = PageProps<"/">["searchParams"];
 /**
  * Home (spec §3, §3.1). Everyone gets the listing grid. Signed-in sellers and importers also get the
  * "What buyers need" rail of request boards (beside a 4-column grid on laptop, under it on phone); visitors
- * and buyers get a 5-column grid with the "Can't find it?" banner above it. The grid and the role check
- * stream in separate boundaries, so the products never wait on the session lookup.
+ * and buyers get a 5-column grid with the "Can't find it?" banner above it. The grid and the rail stream in
+ * separate boundaries, so the grid never waits on the role check or the requests query.
  */
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -136,7 +136,7 @@ async function DemandRail({ searchParams }: { searchParams: SP }) {
           What buyers need
         </h2>
         <Link href="/seller/feed" className="flex min-h-11 shrink-0 items-center text-sm font-semibold">
-          All requests
+          More for you
         </Link>
       </div>
       {requests.length > 0 ? (
