@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Prisma, type Conversation, type Message } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { normalizeGhanaPhone } from "@/lib/phone";
 
 const bodySchema = z.string().trim().min(1).max(2000);
 
@@ -95,6 +96,40 @@ export async function revealMyContact(
     where: { id: conversationId },
     data: c.buyerId === userId ? { buyerContactSharedAt: now } : { sellerContactSharedAt: now },
   });
+}
+
+export type ShareMyPhoneResult =
+  | { ok: true }
+  | { ok: false; code: "need_phone" | "invalid_phone" | "phone_taken" | "forbidden" };
+
+/**
+ * Shares the user's phone in a conversation. If they have no saved phone, `rawPhone` is validated
+ * (Ghana mobile), saved as +233…, then the contact is revealed. Nothing is saved or shared on failure.
+ */
+export async function shareMyPhone(
+  conversationId: string, userId: string, rawPhone?: string, now: Date = new Date(),
+): Promise<ShareMyPhoneResult> {
+  try {
+    await loadParticipant(conversationId, userId);
+  } catch (e) {
+    if (e instanceof Error && (e.message === "forbidden" || e.message === "not_found")) return { ok: false, code: "forbidden" };
+    throw e;
+  }
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { phone: true } });
+  const raw = rawPhone?.trim() ?? "";
+  if (!user.phone) {
+    if (!raw) return { ok: false, code: "need_phone" };
+    const phone = normalizeGhanaPhone(raw);
+    if (!phone) return { ok: false, code: "invalid_phone" };
+    try {
+      await prisma.user.update({ where: { id: userId }, data: { phone } });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { ok: false, code: "phone_taken" };
+      throw e;
+    }
+  }
+  await revealMyContact(conversationId, userId, now);
+  return { ok: true };
 }
 
 async function subjectOf(c: { requestId: string | null; listingId: string | null }) {

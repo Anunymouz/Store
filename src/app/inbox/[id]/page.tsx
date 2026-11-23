@@ -12,6 +12,8 @@ import { Poller } from "./poller";
 
 const ERRORS: Record<string, string> = {
   bad_body: "Write a message between 1 and 2000 characters.",
+  invalid_phone: "Enter a Ghana mobile number, like 024 123 4567.",
+  phone_taken: "That phone number is already used by another account.",
 };
 
 export default function ConversationPage({ params, searchParams }: PageProps<"/inbox/[id]">) {
@@ -53,7 +55,8 @@ async function Conversation({
   });
   const iShared = Boolean(convo.buyerId === user.id ? convo.buyerContactSharedAt : convo.sellerContactSharedAt);
   const error = lookup(ERRORS, sp.error);
-  const confirming = sp.confirm === "share" && !iShared;
+  const needsPhone = !user.phone;
+  const confirming = (sp.confirm === "share" || sp.share === "need_phone" || needsPhone) && !iShared;
   const subjectHref = view.subject.type === "request" ? `/requests/${view.subject.id}` : `/listings/${view.subject.id}`;
 
   return (
@@ -87,6 +90,23 @@ async function Conversation({
         <form action={shareContactAction} className="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm ring-2 ring-amber">
           <input type="hidden" name="conversationId" value={id} />
           <p className="font-bold">Share your phone number with {view.other.name}? They will be able to see it in this chat.</p>
+          {needsPhone ? (
+            <div className="flex flex-col gap-1">
+              <label htmlFor="phone" className="text-sm">
+                Your phone number
+              </label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="024 123 4567"
+                required
+                className="min-h-11 rounded-lg border border-teal/40 bg-white px-3"
+              />
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="accent">
               Yes, share my number

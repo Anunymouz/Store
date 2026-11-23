@@ -477,6 +477,18 @@ describe("account service", () => {
       expect(await emailSignIn({ email: EMAIL, password: PASSWORD }, { mailer: broken }, T0)).toEqual({ status: "code_required" });
     });
 
+    it("an exhausted code:<email> budget after a correct password still returns code_required, silently", async () => {
+      await makeUser();
+      for (let i = 0; i < 10; i++) await startPasswordReset({ email: EMAIL }, { mailer: mail }, T0);
+      const sentBefore = mail.sent.length;
+      expect(await emailSignIn({ email: EMAIL, password: PASSWORD }, { mailer: mail }, min(1))).toEqual({ status: "code_required" });
+      expect(mail.sent).toHaveLength(sentBefore);
+      expect(await emailSignIn({ email: EMAIL, password: "wrong-wrong-42" }, { mailer: mail }, min(1))).toEqual({
+        status: "error",
+        code: "wrong_credentials",
+      });
+    });
+
     it("an exhausted code-ip budget cannot suppress the login code after a correct password", async () => {
       await makeUser();
       const ctx = { mailer: mail, ip: "6.6.6.6" };

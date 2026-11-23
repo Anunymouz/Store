@@ -63,3 +63,7 @@ export async function setDeviceCookie(token: string): Promise<void> {
     maxAge: DEVICE_TRUST_DAYS * 86_400,
   });
 }
+
+export async function clearDeviceCookie(): Promise<void> {
+  (await cookies()).delete(DEVICE_COOKIE);
+}

@@ -2,27 +2,40 @@ import { redirect } from "next/navigation";
 import type { Role, User } from "@prisma/client";
 import { currentUser } from "@/lib/auth/session";
 
-/** Returns the signed-in user, or redirects to /login (carrying `next`). Call inside Suspense. */
+/**
+ * Where a guard sends the visitor: the page itself with `?auth=<kind>&next=<safe next>`, so the auth card
+ * opens in place. With no safe `next` it is home (`/?auth=<kind>`). Pure, so it can be unit-tested.
+ */
+export function authRedirectUrl(kind: "signin" | "role", next: string | null): string {
+  const safe = safeNext(next);
+  if (!safe) return `/?auth=${kind}`;
+  const path = new URL(safe, "http://x").pathname;
+  return `${path}?auth=${kind}&next=${encodeURIComponent(safe)}`;
+}
+
+/** Returns the signed-in user, or redirects to the page's own sign-in card (carrying `next`). Call inside Suspense. */
 export async function requireUser(next?: string): Promise<User> {
   const user = await currentUser();
-  if (!user) redirect(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
+  if (!user) redirect(authRedirectUrl("signin", next ?? null));
   return user;
 }
 
+/** A signed-in user with no primary role is sent to the role card on the page itself. */
 export async function requireRole(role: Role, next?: string): Promise<User> {
   const user = await requireUser(next);
+  if (!user.primaryRole) redirect(authRedirectUrl("role", next ?? null));
   if (!user.roles.includes(role)) redirect("/");
   return user;
 }
 
 /**
- * Seller pages: SELLER or IMPORTER only. Signed-out users go to /login; users with no primary role
- * go to /onboarding; onboarded buyers go to /seller/start (carrying a safe `next`) to add the seller role.
+ * Seller pages: SELLER or IMPORTER only. Signed-out users get the sign-in card; users with no primary role
+ * get the role card; onboarded buyers go to /seller/start (carrying a safe `next`) to add the seller role.
  */
 export async function requireSeller(next?: string): Promise<User> {
   const user = await requireUser(next);
   if (user.roles.includes("SELLER") || user.roles.includes("IMPORTER")) return user;
-  if (!user.primaryRole) redirect("/onboarding");
+  if (!user.primaryRole) redirect(authRedirectUrl("role", next ?? null));
   const target = safeNext(next);
   redirect(target ? `/seller/start?next=${encodeURIComponent(target)}` : "/seller/start");
 }

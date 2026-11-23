@@ -7,6 +7,7 @@ import { isTrustedDevice, trustDevice } from "@/lib/auth/devices";
 import { hashPassword, passwordProblem, verifyPassword } from "@/lib/auth/password";
 import { hit } from "@/lib/auth/rate-limit";
 import { createSession } from "@/lib/auth/session";
+import { normalizeGhanaPhone } from "@/lib/phone";
 import { getEmailSender, type EmailSender } from "@/lib/email";
 
 /** Email + password accounts: sign-up, sign-in (with email code on new devices), reset, sign-out-everywhere. */
@@ -207,9 +208,12 @@ export async function emailSignIn(
   if (!(await isTrustedDevice(user.id, ctx.deviceToken, now))) {
     // Only the per-email code limit applies here; `pw-ip` already capped this IP. Skipping `code-ip`
     // stops an attacker from exhausting it so a correct guess is confirmed without mailing the owner.
-    if (!(await allowCodeSend(email!, undefined, now))) return { status: "error", code: "rate_limited" };
-    // mailerOf is inside the guard too: a missing sender must look like any other mail failure.
-    await sendQuietly("login code", () => issueAndMailCode(email!, "login", mailerOf(ctx), {}, now));
+    // A refused send must never surface as rate_limited here: after a correct password that would
+    // confirm the password to an attacker. Skip the send quietly; the owner can use "resend".
+    if (await allowCodeSend(email!, undefined, now)) {
+      // mailerOf is inside the guard too: a missing sender must look like any other mail failure.
+      await sendQuietly("login code", () => issueAndMailCode(email!, "login", mailerOf(ctx), {}, now));
+    }
     return { status: "code_required" };
   }
   const sessionToken = await createSession(user.id, now);
@@ -296,4 +300,17 @@ export async function signOutEverywhere(userId: string): Promise<void> {
     prisma.session.deleteMany({ where: { userId } }),
     prisma.trustedDevice.deleteMany({ where: { userId } }),
   ]);
+}
+
+/** Saves an optional phone number (Ghana mobile → +233…) on the account. */
+export async function addMyPhone(userId: string, rawPhone: string): Promise<"ok" | "invalid_phone" | "phone_taken"> {
+  const phone = normalizeGhanaPhone(rawPhone);
+  if (!phone) return "invalid_phone";
+  try {
+    await prisma.user.update({ where: { id: userId }, data: { phone } });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return "phone_taken";
+    throw e;
+  }
+  return "ok";
 }
