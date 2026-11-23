@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { AuthLinks, AuthLinksFallback, headerLink } from "@/components/AuthLinks";
 import { BottomNav } from "@/components/BottomNav";
 import { CategoryTabs } from "@/components/CategoryTabs";
+import { Footer } from "@/components/Footer";
 import { Logo } from "@/components/Logo";
 import { SearchPill } from "@/components/SearchPill";
 import { prisma } from "@/lib/db";
@@ -41,7 +42,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Suspense fallback={<SearchRowFallback />}>
         <SearchRow />
       </Suspense>
-      <div className="pb-24 lg:pb-0">{children}</div>
+      {children}
+      <Footer />
       <BottomNav />
     </>
   );
