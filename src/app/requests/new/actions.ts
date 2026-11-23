@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
-import { requireUser } from "@/lib/auth/guards";
+import { requireRole } from "@/lib/auth/guards";
 import { MAX_PHOTOS_REQUEST } from "@/lib/config";
 import { saveImage } from "@/lib/images/upload";
 import { parseCedisToPesewas } from "@/lib/money";
@@ -25,7 +25,7 @@ const FIELD_MESSAGES: Record<string, string> = {
 };
 
 export async function createRequestAction(_prev: RequestFormState, formData: FormData): Promise<RequestFormState> {
-  const user = await requireUser("/requests/new");
+  const user = await requireRole("BUYER", "/requests/new"); // posting needs a role (spec §8)
   const values = { budget: str(formData.get("budget")), quantity: str(formData.get("quantity")), description: str(formData.get("description")) };
   const fail = (error: string): RequestFormState => ({ error, values });
 
