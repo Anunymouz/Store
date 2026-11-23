@@ -1,5 +1,5 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { OTP_MAX_ATTEMPTS } from "@/lib/config";
 
@@ -39,7 +39,9 @@ export type VerifyCodeResult =
 /**
  * Verifies `code` against the latest unconsumed row matching `where`. Reserves an attempt
  * atomically before comparing, consumes atomically on success, and on success consumes every
- * other outstanding code for the same identity (superseded codes must not work).
+ * other outstanding code for the same identity (superseded codes must not work). Consuming a row also
+ * clears its `payload` (set to SQL NULL) so pending data such as a password hash does not linger; the
+ * payload read before the consume is returned to the caller.
  */
 export async function verifyCode(
   where: Prisma.OtpCodeWhereInput,
@@ -67,9 +69,12 @@ export async function verifyCode(
   // Atomic consume: only one concurrent verify can win.
   const matched = await prisma.otpCode.updateMany({
     where: { id: otp.id, consumedAt: null },
-    data: { consumedAt: now },
+    data: { consumedAt: now, payload: Prisma.DbNull },
   });
   if (matched.count === 0) return { ok: false, reason: "invalid" };
-  await prisma.otpCode.updateMany({ where: { ...where, consumedAt: null }, data: { consumedAt: now } });
+  await prisma.otpCode.updateMany({
+    where: { ...where, consumedAt: null },
+    data: { consumedAt: now, payload: Prisma.DbNull },
+  });
   return { ok: true, payload: otp.payload };
 }

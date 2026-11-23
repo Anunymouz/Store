@@ -38,13 +38,12 @@ export async function isTrustedDevice(
 ): Promise<boolean> {
   if (!rawToken || !TOKEN_SHAPE.test(rawToken)) return false;
   const cutoff = new Date(now.getTime() - DEVICE_TRUST_DAYS * DAY_MS);
-  const device = await prisma.trustedDevice.findFirst({
+  // One atomic statement: check and extend together, so a concurrent untrust cannot make this throw.
+  const { count } = await prisma.trustedDevice.updateMany({
     where: { tokenHash: hashToken(rawToken), userId, lastUsedAt: { gt: cutoff } },
-    select: { id: true },
+    data: { lastUsedAt: now },
   });
-  if (!device) return false;
-  await prisma.trustedDevice.update({ where: { id: device.id }, data: { lastUsedAt: now } });
-  return true;
+  return count > 0;
 }
 
 export async function untrustAllDevices(userId: string): Promise<void> {

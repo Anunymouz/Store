@@ -17,6 +17,21 @@ export function normalizeEmail(raw: string): string | null {
   return emailSchema.safeParse(email).success ? email : null;
 }
 
+/**
+ * Records one email send against the `code:<email>` (and `code-ip:<ip>`) limits. Returns false when
+ * over a limit or when the limiter fails (fail closed). `email` must already be normalized.
+ * Exported so other mails to an address (e.g. "already have an account") share the same budget.
+ */
+export async function allowCodeSend(email: string, ip: string | undefined, now: Date = new Date()): Promise<boolean> {
+  try {
+    if (!(await hit(`code:${email}`, EMAIL_LIMIT, WINDOW_MS, now)).ok) return false;
+    if (ip && !(await hit(`code-ip:${ip}`, IP_LIMIT, WINDOW_MS, now)).ok) return false;
+    return true;
+  } catch {
+    return false; // fail closed
+  }
+}
+
 export async function sendEmailCode(
   rawEmail: string,
   purpose: CodePurpose,
@@ -27,14 +42,7 @@ export async function sendEmailCode(
   const email = normalizeEmail(rawEmail);
   if (!email) return { ok: false, reason: "invalid_email" };
 
-  try {
-    if (!(await hit(`code:${email}`, EMAIL_LIMIT, WINDOW_MS, now)).ok) return { ok: false, reason: "rate_limited" };
-    if (opts.ip && !(await hit(`code-ip:${opts.ip}`, IP_LIMIT, WINDOW_MS, now)).ok) {
-      return { ok: false, reason: "rate_limited" };
-    }
-  } catch {
-    return { ok: false, reason: "rate_limited" }; // fail closed
-  }
+  if (!(await allowCodeSend(email, opts.ip, now))) return { ok: false, reason: "rate_limited" };
 
   const code = await issueCode({ email, purpose }, EMAIL_CODE_TTL_MINUTES, now, opts.payload);
   await mailer.send({
@@ -45,7 +53,10 @@ export async function sendEmailCode(
   return { ok: true };
 }
 
-/** On success returns the `payload` stored by sendEmailCode (omitted when none). */
+/**
+ * On success returns the `payload` stored by sendEmailCode (omitted when none). The stored payload is
+ * cleared from the row as the code is consumed, so it is returned exactly once.
+ */
 export async function verifyEmailCode(
   rawEmail: string,
   purpose: CodePurpose,
