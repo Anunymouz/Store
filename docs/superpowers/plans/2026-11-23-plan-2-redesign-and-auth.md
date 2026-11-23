@@ -182,6 +182,16 @@ Removed at the end of Task 7: `src/app/login/verify/*`, phone-login actions (old
 - [ ] **Step 1:** Failing tests: `parseBrowseParams` accepts `region` slug from Where and `max` from Budget; e2e at 390/768/1440: search pill present, phone sheet opens and submits to `/?q=sofa&region=ashanti`, no horizontal scroll, bottom bar hidden ≥1024.
 - [ ] **Step 2–4:** FAIL → implement → PASS + detector. **Step 5:** Commit `feat: new app shell and What-Where-Budget search`.
 
+### Task 9b: Footer and info pages
+
+**Files:** Create `src/components/Footer.tsx`, `src/lib/social.ts`, `src/app/{about,how-it-works,help,privacy,terms}/page.tsx`; Modify `src/components/AppShell.tsx`, `.env.example` (commented `SOCIAL_INSTAGRAM_URL`, `SOCIAL_TIKTOK_URL`, `SOCIAL_X_URL`, `SOCIAL_FACEBOOK_URL`, `SOCIAL_WHATSAPP_URL`); Tests `tests/app/social.test.ts`, `e2e/footer.spec.ts`
+
+**Interfaces — Produces:** `socialLinks(env = process.env): { name: 'Instagram' | 'TikTok' | 'X' | 'Facebook' | 'WhatsApp'; href: string }[]` — only entries with a valid `https://` URL. Footer per spec §3.2 (ink ground; columns Needam / Legal / Follow us; "© 2026 Needam · Made in Ghana"); above the bottom bar on phone.
+
+- [ ] **Step 1:** Failing tests: `socialLinks` returns only configured https URLs (ignores empty and `javascript:`); e2e: footer visible on `/`, `/listings`, a request page; links to `/about`, `/privacy`, `/terms` return 200 and show their headings; Privacy and Terms show "Draft — to be reviewed by a lawyer before launch"; no social icons render when none configured; no horizontal scroll at 360/768/1440; footer not hidden behind the bottom bar at 390.
+- [ ] **Step 2–4:** FAIL → implement (page copy from spec §3.2 facts only) → PASS + detector.
+- [ ] **Step 5:** Commit `feat: footer and info pages`.
+
 ### Task 10: The glass auth card
 
 **Files:** Create `src/components/auth/AuthDialog.tsx` and steps (`ChooseStep`, `RoleStep`, `EmailStep`, `CodeStep`, `ResetStep`), `src/app/auth/actions.ts`; Modify `src/app/layout.tsx` (mount dialog), `src/app/login/page.tsx` (deep-link host); Tests `e2e/auth.spec.ts` (rewrite), `tests/app/auth-actions.test.ts`
@@ -235,6 +245,7 @@ Request form as a focused single column (title, retail/wholesale segmented contr
 | §4.4 data | 1 (+ `OtpCode.payload Json?`) |
 | §4.5 phone on share | 7 |
 | §4.6 EmailSender, Arctic, disabled-without-keys | 2, 6, 10 |
+| §3.2 footer and info pages | 9b |
 | §6 all screens | 9–13 |
 | §7 constraints (responsive, a11y, perf, R7, Impeccable) | Global + 13 |
 | §8 calls (continue action, no Save, phone-less, role step, existing email, sign-out-everywhere, Lucide) | 5, 7, 8, 10 |

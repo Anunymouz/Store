@@ -47,6 +47,15 @@ Mockups (canvas row A): laptop home, create-account card, email-code card.
 - Signed-out visitors and buyers see only products plus the "Post a request" prompts: on laptop the listing grid widens to 5 columns and the amber "Can't find it? Say what you need." panel becomes a banner above the grid; on phone the boards are omitted.
 - A request's own page (`/requests/[id]`) stays public, because buyers share it on WhatsApp to reach sellers.
 
+### 3.2 Footer (founder request)
+Every page gets a footer (ink `#0F2E2A` ground, white/mint text, logo in white):
+- **Needam:** About us · How it works · Sell on Needam · Help & contact
+- **Legal:** Privacy policy · Terms and conditions
+- **Follow us:** Instagram, TikTok, X, Facebook, WhatsApp icons — each shown only when its URL is configured (`SOCIAL_*` env / config), so no dead links before accounts exist.
+- Bottom line: "© 2026 Needam · Made in Ghana".
+- New pages `/about`, `/how-it-works`, `/help`, `/privacy`, `/terms`. Privacy and Terms ship as **plain-language drafts based on what Needam actually does** (data collected: name, email, optional phone, requests, listings, chats, demand signals; no selling personal data), each marked "Draft — to be reviewed by a lawyer before launch". About/How it works use real product facts only; no invented numbers or testimonials.
+- Phone: footer sits above the bottom navigation bar (extra bottom padding); columns stack.
+
 ## 4. Sign-in and accounts
 
 ### 4.1 Entry points
