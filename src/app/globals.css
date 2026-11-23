@@ -1,3 +1,5 @@
+/* Declared first so its !important beats Tailwind preflight's `[hidden] { display: none !important }` (see the end). */
+@layer nojs;
 @import "tailwindcss";
 
 /* Signboard tokens (Plan 2 global constraints). */
@@ -71,6 +73,58 @@
 @media (prefers-reduced-motion: reduce) {
   .splash-arrow, .splash-bag, .splash-word, .splash-tagline { animation: none; }
   .splash-ring { display: none; }
+}
+
+/* Auth card (spec §4.2): the only glass in the product. Frosted white card over a dimmed, blurred page;
+   solid white where backdrop-filter is unsupported. Works as an open <dialog> without JS and as a modal with it. */
+.auth-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 46, 42, 0.28);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: auth-fade 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.auth-card {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  margin: auto;
+  width: min(440px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 18px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow: 0 24px 60px rgba(8, 40, 36, 0.28);
+  color: var(--color-ink);
+  animation: auth-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (min-width: 768px) {
+  .auth-card { padding: 24px 28px 28px; }
+}
+.auth-card::backdrop { background: transparent; }
+@supports not (backdrop-filter: blur(1px)) {
+  .auth-card { background: #fff; }
+  .auth-scrim { background: rgba(15, 46, 42, 0.5); }
+}
+html:has(.auth-card[open]) { overflow: hidden; }
+@keyframes auth-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .auth-scrim, .auth-card { animation: none; }
+}
+.auth-card:focus { outline: none; }
+/* Without JS, React leaves streamed content in its hidden holder at the end of <body>. The card is fixed-position,
+   so it can show from there: that keeps sign-in working with JavaScript off. With JS the holder is gone at once. */
+@layer nojs {
+  [hidden]:has(> .auth-scrim) { display: contents !important; }
 }
 
 /* Category tabs belong to the browse pages only (src/components/CategoryTabs.tsx). */

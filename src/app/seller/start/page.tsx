@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/Button";
-import { requireUser } from "@/lib/auth/guards";
+import { authRedirectUrl, requireUser } from "@/lib/auth/guards";
 import { startSelling } from "./actions";
 
 export default function StartSellingPage() {
@@ -16,7 +16,7 @@ export default function StartSellingPage() {
 
 async function StartSelling() {
   const user = await requireUser("/seller/start");
-  if (!user.primaryRole) redirect("/onboarding");
+  if (!user.primaryRole) redirect(authRedirectUrl("role", "/seller/start"));
   if (user.roles.includes("SELLER") || user.roles.includes("IMPORTER")) redirect("/seller/feed");
   return (
     <>

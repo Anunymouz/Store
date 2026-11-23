@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { logout } from "@/app/login/actions";
+import { logout } from "@/app/auth/actions";
 import { Button } from "@/components/Button";
 import { requireUser } from "@/lib/auth/guards";
 import { lookup } from "@/lib/lookup";
@@ -88,7 +88,7 @@ async function AccountContent({ searchParams }: { searchParams: PageProps<"/acco
           Notifications
         </Link>
         {!user.primaryRole ? (
-          <Link href="/onboarding" className={linkClass}>
+          <Link href="/account?auth=role&next=%2Faccount" className={linkClass}>
             Finish setting up
           </Link>
         ) : null}

@@ -28,11 +28,12 @@ export const viewport: Viewport = {
   themeColor: "#0B7A6F",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children, auth }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${bricolage.variable} ${figtree.variable} h-full antialiased`}>
       <body className="min-h-full font-body">
         <AppShell>{children}</AppShell>
+        {auth}
         <Splash />
       </body>
     </html>

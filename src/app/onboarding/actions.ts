@@ -1,29 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth/guards";
-import { completeOnboarding, setCoverage } from "@/lib/users/onboarding";
+import { setCoverage } from "@/lib/users/onboarding";
 
-const ROLES: Role[] = ["BUYER", "SELLER", "IMPORTER"];
 const strs = (formData: FormData, key: string) =>
   formData.getAll(key).filter((v): v is string => typeof v === "string");
-
-export async function saveProfile(formData: FormData): Promise<void> {
-  const user = await requireUser("/onboarding");
-  if (user.primaryRole) redirect("/onboarding");
-  const role = formData.get("role");
-  const primaryRole = ROLES.find((r) => r === role);
-  if (!primaryRole) redirect("/onboarding?error=role");
-  try {
-    await completeOnboarding(user.id, { name: String(formData.get("name") ?? ""), primaryRole });
-  } catch (e) {
-    if (e instanceof Error && e.message === "invalid_name") redirect("/onboarding?error=invalid_name");
-    throw e;
-  }
-  redirect(primaryRole === "BUYER" ? "/" : "/onboarding");
-}
 
 export async function saveCoverage(formData: FormData): Promise<void> {
   // Shared by onboarding and /seller/coverage: validation errors go back to whichever page posted.

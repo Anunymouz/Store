@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth/guards";
+import { requireRole } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
 import { RequestForm } from "./request-form";
 
@@ -19,7 +19,7 @@ async function NewRequest({ searchParams }: { searchParams: PageProps<"/requests
   const sp = await searchParams;
   const title = typeof sp.title === "string" ? sp.title.trim().slice(0, 120) : "";
   const next = title ? `/requests/new?title=${encodeURIComponent(title)}` : "/requests/new";
-  await requireUser(next);
+  await requireRole("BUYER", next); // posting needs a role (spec §8): the role card asks for one
   const [categories, regions] = await Promise.all([
     prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
     prisma.region.findMany({
