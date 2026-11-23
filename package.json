@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "arctic": "^3.7.0",
+    "jose": "^6.2.18",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
