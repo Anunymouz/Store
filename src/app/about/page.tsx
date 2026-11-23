@@ -31,7 +31,7 @@ export default function AboutPage() {
       <p>
         Every request is a lead for a seller, and it also tells us what people in Ghana are looking for. We want to turn
         that into honest demand data that traders can use to decide what to stock or import. We will always show what the
-        data is based on.
+        data is based on. Traders only see aggregated demand data (totals and trends), never your name or contact details.
       </p>
       <h2>Your privacy</h2>
       <p>

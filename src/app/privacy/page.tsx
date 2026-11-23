@@ -17,13 +17,14 @@ export default function PrivacyPage() {
         <li>The requests you post and the listings you create.</li>
         <li>Photos you upload. We remove location data from photos.</li>
         <li>Your chats and offers on Needam.</li>
-        <li>Anonymous demand signals, such as which things people search for or ask for, which are not tied to your name.</li>
+        <li>Your activity: the searches you make, the requests and listings you view, and the requests and offers you post. This is linked to your account when you are signed in, and to a random browser ID when you are signed out.</li>
+        <li>Login codes, and records of your signed-in sessions and trusted devices. These are stored in protected form.</li>
       </ul>
 
       <h2>Why we collect it</h2>
       <p>
         To run Needam: to sign you in, connect buyers with sellers, deliver messages, keep the service safe, and understand
-        what people in Ghana are looking for so we can offer demand data to traders.
+        what people in Ghana are looking for so we can offer aggregated demand data to traders.
       </p>
 
       <h2>Who sees what</h2>
@@ -31,7 +32,7 @@ export default function PrivacyPage() {
         <li>A buyer’s contact details are never public.</li>
         <li>Your phone number is shared with another person only if you choose to share it in chat.</li>
         <li>Requests, listings and offers are visible to other users as part of how Needam works.</li>
-        <li>Demand data is anonymous and does not identify you.</li>
+        <li>Only aggregated demand data (totals and trends) is shown to traders, and never your name or contact details.</li>
       </ul>
 
       <h2>We do not sell your personal data</h2>
@@ -40,9 +41,11 @@ export default function PrivacyPage() {
       <h2>Cookies</h2>
       <p>We use a small number of cookies and similar storage:</p>
       <ul>
-        <li>A session cookie that keeps you signed in.</li>
-        <li>A trusted-device cookie, so we do not ask for an email code every time on a device you have used before.</li>
-        <li>An anonymous identifier, used for anonymous demand signals when you are not signed in.</li>
+        <li>Session cookie: keeps you signed in, for about 30 days.</li>
+        <li>Trusted-device cookie: lets us skip the email code on your devices, for 60 days after you last used them.</li>
+        <li>Browser ID cookie: set on your first visit and kept for a year. It links your activity to demand data when you are signed out.</li>
+        <li>Temporary sign-in cookies: used only while you sign in with Google or Apple, for about 10 minutes.</li>
+        <li>Browser-storage flag: remembers that the intro screen has been shown.</li>
       </ul>
 
       <h2>Deleting your account</h2>

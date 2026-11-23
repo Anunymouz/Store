@@ -33,7 +33,7 @@ export default function HelpPage() {
 
       <h2>Sharing your phone in chat</h2>
       <p>
-        Chats happen inside Needam. Your phone number is never shown on a request or a listing. If you want to move the
+        Chats happen inside Needam. A buyer’s contact details are never shown publicly, and your phone number is shared with someone in chat only when you choose to share it. If you want to move the
         conversation to calls or WhatsApp, you can share your number in the chat. It is always your choice.
       </p>
 

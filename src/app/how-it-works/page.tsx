@@ -12,7 +12,7 @@ export default function HowItWorksPage() {
     <InfoPage title="How Needam works" intro="Three ways in, one idea: buyers say what they need.">
       <h2>If you want to buy</h2>
       <ol>
-        <li>Post a request: what you need, your budget and where you are. It takes under a minute on a phone.</li>
+        <li>Post a request: what you need, your budget and where you are.</li>
         <li>Sellers who match send you offers.</li>
         <li>Chat with them inside Needam and compare. Your phone number stays private unless you choose to share it.</li>
         <li>Agree with the seller you like and pay them directly, by MoMo or cash.</li>

@@ -43,8 +43,9 @@ export default function TermsPage() {
       <h2>What you post</h2>
       <p>
         You own what you post, but you give Needam permission to show it to other users and to use it to run and improve
-        the service. You promise you have the right to post it, including photos. Requests and listings may also feed
-        anonymous demand data that does not identify you.
+        the service. You promise you have the right to post it, including photos. Activity such as searches, views, requests and
+        offers is recorded and linked to your account, or to a random browser ID when you are signed out. Only aggregated
+        demand data (totals and trends) is shown to traders, never your name or contact details.
       </p>
 
       <h2>Ending your account</h2>
