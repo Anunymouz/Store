@@ -199,9 +199,9 @@ Card per spec §4.2 and mockups: tabs Sign in | Create account; role tiles (I wa
 
 **Files:** Modify `src/app/page.tsx`, `src/app/listings/page.tsx`, `src/app/listings/[id]/page.tsx`, `src/app/listings/filter-*.tsx`, `src/components/{RequestBanner,ListingTile}.tsx`; Test `e2e/home.spec.ts` (extend buyer-request/seller specs' selectors as needed)
 
-Layout per mockup A: laptop = 4-column listing grid ("Fresh near you", prices 24px) + 340px "What buyers need" rail of Boards + amber-tint "Can't find it? Say what you need." panel; phone = single column, 2-up listing grid (prices 21px), boards stacked under the grid. Listing page: large photo gallery, price at 36px, seller card (name only), "Chat with seller" teal button, sold state.
+Visibility rule (spec §3.1): the "What buyers need" rail and phone boards render **only when the viewer is signed in with role SELLER or IMPORTER**; signed-out visitors and buyers get a full-width 5-column grid (laptop) with the amber "Can't find it? Say what you need." panel as a banner above it. `/requests/[id]` stays public. Seller/importer layout per mockup A: laptop = 4-column listing grid ("Fresh near you", prices 24px) + 340px "What buyers need" rail of Boards + amber-tint "Can't find it? Say what you need." panel; phone = single column, 2-up listing grid (prices 21px), boards stacked under the grid. Listing page: large photo gallery, price at 36px, seller card (name only), "Chat with seller" teal button, sold state.
 
-- [ ] **Step 1:** Failing e2e: home shows ≥1 Board and listing prices styled with the display font (`getComputedStyle(...).fontFamily` contains `Bricolage`), banner present; no-scroll at 360/768/1440; listing page price visible and chat button works.
+- [ ] **Step 1:** Failing e2e: signed out and as a buyer, home shows **no** Board and a 5-column grid at 1440 plus the banner; as a seller and as an importer, home shows ≥1 Board; a shared `/requests/<id>` link opens signed out. Listing prices styled with the display font (`getComputedStyle(...).fontFamily` contains `Bricolage`), banner present; no-scroll at 360/768/1440; listing page price visible and chat button works.
 - [ ] **Step 2–4:** FAIL → implement → PASS + detector. **Step 5:** Commit `feat: Signboard home, browse and listing pages`.
 
 ### Task 12: Restyle request and seller flows

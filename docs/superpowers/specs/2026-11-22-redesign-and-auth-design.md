@@ -42,6 +42,11 @@ The founder rejected the Plan 1 UI as "too basic". Needam should look **clean an
 
 Mockups (canvas row A): laptop home, create-account card, email-code card.
 
+### 3.1 Who sees "What buyers need" (founder decision)
+- The home page's **"What buyers need"** rail (request boards) is shown **only to signed-in sellers and importers** (users whose roles include SELLER or IMPORTER).
+- Signed-out visitors and buyers see only products plus the "Post a request" prompts: on laptop the listing grid widens to 5 columns and the amber "Can't find it? Say what you need." panel becomes a banner above the grid; on phone the boards are omitted.
+- A request's own page (`/requests/[id]`) stays public, because buyers share it on WhatsApp to reach sellers.
+
 ## 4. Sign-in and accounts
 
 ### 4.1 Entry points
