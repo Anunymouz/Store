@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { redirect, unauthorized } from "next/navigation";
 import type { Role, User } from "@prisma/client";
+import { AUTH_STEP_HEADER, type AuthStep } from "@/lib/auth/card";
 import { currentUser } from "@/lib/auth/session";
 
 /**
@@ -15,17 +17,34 @@ export function authRedirectUrl(kind: "signin" | "role", next: string | null): s
   return `${path}?auth=${kind}&next=${encodeURIComponent(safe)}`;
 }
 
+const SIGNED_OUT_STEPS: AuthStep[] = ["signin", "signup", "code", "reset"];
+
+/** True when this request's URL already shows the auth card on one of these steps (set by src/proxy.ts). */
+async function cardOpenOn(steps: AuthStep[]): Promise<boolean> {
+  const step = (await headers()).get(AUTH_STEP_HEADER);
+  return steps.some((s) => s === step);
+}
+
+/**
+ * Sends the visitor to the auth card on this page. When the card is already open here, redirecting again
+ * would loop, so the page itself stops with the 401 placeholder (src/app/unauthorized.tsx) under the card.
+ */
+async function toCard(kind: "signin" | "role", next: string | null): Promise<never> {
+  if (await cardOpenOn(kind === "signin" ? SIGNED_OUT_STEPS : ["role"])) unauthorized();
+  redirect(authRedirectUrl(kind, next));
+}
+
 /** Returns the signed-in user, or redirects to the page's own sign-in card (carrying `next`). Call inside Suspense. */
 export async function requireUser(next?: string): Promise<User> {
   const user = await currentUser();
-  if (!user) redirect(authRedirectUrl("signin", next ?? null));
+  if (!user) return toCard("signin", next ?? null);
   return user;
 }
 
 /** A signed-in user with no primary role is sent to the role card on the page itself. */
 export async function requireRole(role: Role, next?: string): Promise<User> {
   const user = await requireUser(next);
-  if (!user.primaryRole) redirect(authRedirectUrl("role", next ?? null));
+  if (!user.primaryRole) return toCard("role", next ?? null);
   if (!user.roles.includes(role)) redirect("/");
   return user;
 }
@@ -37,7 +56,7 @@ export async function requireRole(role: Role, next?: string): Promise<User> {
 export async function requireSeller(next?: string): Promise<User> {
   const user = await requireUser(next);
   if (user.roles.includes("SELLER") || user.roles.includes("IMPORTER")) return user;
-  if (!user.primaryRole) redirect(authRedirectUrl("role", next ?? null));
+  if (!user.primaryRole) return toCard("role", next ?? null);
   const target = safeNext(next);
   redirect(target ? `/seller/start?next=${encodeURIComponent(target)}` : "/seller/start");
 }

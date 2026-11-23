@@ -44,3 +44,13 @@ export async function setCoverage(
     prisma.sellerCoverage.createMany({ data }),
   ]);
 }
+
+/**
+ * The role step: sets the primary role (and roles = BUYER plus the choice) only if none is set yet, in one
+ * statement. Returns false when the user already had a primary role.
+ */
+export async function choosePrimaryRole(userId: string, role: Role): Promise<boolean> {
+  const roles = Array.from(new Set<Role>(["BUYER", role]));
+  const { count } = await prisma.user.updateMany({ where: { id: userId, primaryRole: null }, data: { primaryRole: role, roles } });
+  return count > 0;
+}

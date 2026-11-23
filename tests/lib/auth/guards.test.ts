@@ -7,7 +7,13 @@ vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);
   },
+  unauthorized: () => {
+    throw new Error("UNAUTHORIZED");
+  },
 }));
+const reqHeaders = new Headers();
+vi.mock("next/headers", () => ({ headers: async () => reqHeaders }));
+const cardOpen = (step: string | null) => (step ? reqHeaders.set("x-nd-auth-step", step) : reqHeaders.delete("x-nd-auth-step"));
 
 describe("requireSeller", () => {
   const as = (u: object | null) => vi.mocked(currentUser).mockResolvedValue(u as never);
@@ -68,7 +74,27 @@ describe("authRedirectUrl", () => {
 
 describe("requireUser / requireRole", () => {
   const as = (u: object | null) => vi.mocked(currentUser).mockResolvedValue(u as never);
-  beforeEach(() => vi.mocked(currentUser).mockReset());
+  beforeEach(() => {
+    vi.mocked(currentUser).mockReset();
+    cardOpen(null);
+  });
+
+  it.each(["signin", "signup", "code", "reset"])("signed out with the card already open (%s) stops without redirecting again", async (step) => {
+    as(null);
+    cardOpen(step);
+    await expect(requireUser("/requests/new")).rejects.toThrow("UNAUTHORIZED");
+  });
+  it("signed out on the role card still goes to sign-in", async () => {
+    as(null);
+    cardOpen("role");
+    await expect(requireUser("/requests/new")).rejects.toThrow("REDIRECT:/requests/new?auth=signin");
+  });
+  it("no primary role with the role card already open stops without redirecting again", async () => {
+    as({ roles: [], primaryRole: null });
+    cardOpen("role");
+    await expect(requireRole("BUYER", "/requests/new")).rejects.toThrow("UNAUTHORIZED");
+    await expect(requireSeller("/listings/new")).rejects.toThrow("UNAUTHORIZED");
+  });
 
   it("signed out goes to ?auth=signin on the page", async () => {
     as(null);
