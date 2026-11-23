@@ -1,4 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { ArcticFetchError, OAuth2RequestError, UnexpectedErrorResponseBodyError, UnexpectedResponseError } from "arctic";
+import { errors } from "jose";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/auth/guards";
@@ -43,6 +46,10 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/auth/[provi
   return finish(request, provider, form ? { state: field("state"), code: field("code"), error: field("error"), user: field("user") } : null);
 }
 
+class OAuthStepError extends Error {
+  name = "OAuthStepError";
+}
+
 type Params = { state: string | null; code: string | null; error: string | null; user: string | null };
 
 const sameString = (a: string, b: string) => {
@@ -61,10 +68,10 @@ async function finish(request: NextRequest, provider: ProviderSlug, params: Para
 
   let target: string;
   try {
-    if (!params) throw new Error("wrong method");
-    if (params.error) throw new Error("provider error");
-    if (!params.state || !storedState || !sameString(params.state, storedState)) throw new Error("bad state");
-    if (!params.code || !verifier) throw new Error("missing code or verifier");
+    if (!params) throw new OAuthStepError("wrong method");
+    if (params.error) throw new OAuthStepError("provider error");
+    if (!params.state || !storedState || !sameString(params.state, storedState)) throw new OAuthStepError("bad state");
+    if (!params.code || !verifier) throw new OAuthStepError("missing code or verifier");
 
     const redirectURI = callbackUrl(base, provider);
     const tokens =
@@ -81,12 +88,31 @@ async function finish(request: NextRequest, provider: ProviderSlug, params: Para
     await setSessionCookie(result.sessionToken);
     target = result.needsRole ? withRoleStep(next) : next;
   } catch (e) {
-    // Never log the code, tokens or claims: only which step failed.
-    console.error(`[oauth] ${provider} callback failed:`, e instanceof Error ? `${e.name}: ${e.message}` : "unknown");
+    console.error(`[oauth] ${provider} callback failed:`, describeFailure(e));
     target = OAUTH_FAILED_PATH;
   }
   // 303 so Apple's POST becomes a GET.
   return NextResponse.redirect(new URL(target, base), 303);
+}
+
+const { JOSEError } = errors;
+
+/**
+ * What may be logged: the error name always; the code for Prisma known errors; the message only for
+ * our own step errors and Arctic/jose errors (they never carry the auth code, tokens or claims).
+ * Prisma validation messages can echo query values, so they are never logged.
+ */
+function describeFailure(e: unknown): string {
+  if (!(e instanceof Error)) return "unknown";
+  if (e instanceof Prisma.PrismaClientKnownRequestError) return `${e.name} ${e.code}`;
+  const safeMessage =
+    e instanceof OAuthStepError ||
+    e instanceof JOSEError ||
+    e instanceof OAuth2RequestError ||
+    e instanceof ArcticFetchError ||
+    e instanceof UnexpectedResponseError ||
+    e instanceof UnexpectedErrorResponseBodyError;
+  return safeMessage ? `${e.name}: ${e.message}` : e.name;
 }
 
 /** Sends the user back to the same page with the role card open: `?auth=role&next=…`. */

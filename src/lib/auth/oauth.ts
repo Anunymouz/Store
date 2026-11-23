@@ -1,5 +1,5 @@
 import { Apple, Google } from "arctic";
-import { createRemoteJWKSet, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from "jose";
+import { createRemoteJWKSet, errors, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from "jose";
 import { Prisma, type Role } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import type { AccountCtx } from "@/lib/auth/account";
@@ -26,7 +26,9 @@ const NAME_MAX = 60;
 
 const env = (k: string): string | undefined => process.env[k]?.trim() || undefined;
 
+/** In production APP_URL is also required, so redirect URIs never come from the Host header. */
 export function providerEnabled(p: ProviderSlug): boolean {
+  if (process.env.NODE_ENV === "production" && !env("APP_URL")) return false;
   if (p === "google") return Boolean(env("GOOGLE_CLIENT_ID") && env("GOOGLE_CLIENT_SECRET"));
   return Boolean(env("APPLE_CLIENT_ID") && env("APPLE_TEAM_ID") && env("APPLE_KEY_ID") && env("APPLE_PRIVATE_KEY"));
 }
@@ -115,7 +117,7 @@ export async function verifyIdToken(
   opts: { clientId: string; nonce?: string },
   keys: JWTVerifyGetKey = providerKeys(provider),
 ): Promise<JWTPayload> {
-  if (provider === "APPLE" && !opts.nonce) throw new Error("nonce required");
+  if (provider === "APPLE" && !opts.nonce) throw new errors.JOSEError("nonce required");
   const { payload } = await jwtVerify(idToken, keys, {
     issuer: ISSUERS[provider],
     audience: opts.clientId,
@@ -123,7 +125,9 @@ export async function verifyIdToken(
     requiredClaims: ["sub", "exp", "iat"],
     clockTolerance: 30,
   });
-  if (opts.nonce !== undefined && payload.nonce !== opts.nonce) throw new Error("nonce mismatch");
+  if (opts.nonce !== undefined && payload.nonce !== opts.nonce) {
+    throw new errors.JWTClaimValidationFailed('unexpected "nonce" claim value', payload, "nonce", "check_failed");
+  }
   return payload;
 }
 
@@ -143,6 +147,8 @@ const cleanName = (v: unknown): string | null =>
 /**
  * Builds the profile from VERIFIED claims. Google's name comes from the `name` claim; Apple puts no
  * name in the token, so `appleName` (from the first sign-in's form) is used instead.
+ * Google's `email_verified` is only authoritative for @gmail.com addresses and Workspace accounts
+ * (`hd` present); any other Google email is treated as unverified (no link, not stored).
  */
 export function profileFromClaims(
   provider: ProviderName,
@@ -152,11 +158,18 @@ export function profileFromClaims(
   const sub = claims.sub;
   if (typeof sub !== "string" || !sub) throw new Error("missing sub");
   const v = claims.email_verified;
+  const email = typeof claims.email === "string" && claims.email ? claims.email : null;
+  let emailVerified = v === true || v === "true";
+  if (provider === "GOOGLE" && emailVerified) {
+    const gmail = !!email && email.trim().toLowerCase().endsWith("@gmail.com");
+    const workspace = typeof claims.hd === "string" && claims.hd.trim() !== "";
+    emailVerified = gmail || workspace;
+  }
   return {
     provider,
     providerUserId: sub,
-    email: typeof claims.email === "string" && claims.email ? claims.email : null,
-    emailVerified: v === true || v === "true",
+    email,
+    emailVerified,
     name: provider === "APPLE" ? cleanName(appleName) : cleanName(claims.name),
   };
 }
@@ -183,7 +196,8 @@ const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownR
 
 /**
  * Existing OAuthAccount → that user. Else a VERIFIED email matching a user links to it (unless that user
- * already has a different account at this provider). Else a new user with no role (email only if
+ * already has a different account at this provider, or is an unverified password account: a sign-up
+ * someone may have pre-registered with this email). Else a new user with no role (email only if
  * verified and free). Unverified emails never link. A stored name is never replaced or cleared.
  */
 export async function signInWithProvider(
@@ -197,8 +211,8 @@ export async function signInWithProvider(
   const key = { provider: profile.provider, providerUserId: profile.providerUserId };
 
   let user: { id: string; primaryRole: Role | null } | null = null;
-  // A concurrent sign-in can win a unique constraint (same subject, or the same email); the retry then
-  // finds what it created.
+  // A concurrent sign-in can win a unique constraint (same subject, same email, or a second link of the
+  // same user at this provider via @@unique([userId, provider])); the retry then sees what it created.
   for (let attempt = 0; !user; attempt++) {
     try {
       user = await prisma.$transaction(async (tx) => {
@@ -214,17 +228,18 @@ export async function signInWithProvider(
         const match = verifiedEmail
           ? await tx.user.findUnique({
               where: { email: verifiedEmail },
-              select: { id: true, primaryRole: true, name: true, emailVerifiedAt: true },
+              select: { id: true, primaryRole: true, name: true, emailVerifiedAt: true, passwordHash: true },
             })
           : null;
+        const preHijack = !!match && !match.emailVerifiedAt && !!match.passwordHash;
         const samePro = match
           ? await tx.oAuthAccount.findFirst({ where: { userId: match.id, provider: profile.provider }, select: { id: true } })
           : null;
-        if (match && !samePro) {
+        if (match && !samePro && !preHijack) {
           await tx.oAuthAccount.create({ data: { ...key, userId: match.id, email } });
           const data = { ...(name && !match.name ? { name } : {}), ...(match.emailVerifiedAt ? {} : { emailVerifiedAt: now }) };
           if (Object.keys(data).length) await tx.user.update({ where: { id: match.id }, data });
-          return match;
+          return { id: match.id, primaryRole: match.primaryRole };
         }
 
         const ownEmail = match ? null : verifiedEmail; // the address belongs to someone else

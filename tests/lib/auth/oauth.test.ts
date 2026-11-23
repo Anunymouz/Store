@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose";
-import { appleNameFromForm, profileFromClaims, signInWithProvider, verifyIdToken } from "@/lib/auth/oauth";
+import { appleNameFromForm, profileFromClaims, providerEnabled, signInWithProvider, verifyIdToken } from "@/lib/auth/oauth";
 import { getUserBySessionToken } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { resetDb } from "../../helpers/db";
@@ -123,6 +123,29 @@ describe("signInWithProvider", () => {
     expect(user.email).toBe("x7y8@privaterelay.appleid.com"); // relay emails are just emails
   });
 
+  it("never links into an unverified password account (pre-registered email): creates a separate user", async () => {
+    const squatter = await prisma.user.create({
+      data: { email: "ama@example.com", passwordHash: "x", emailVerifiedAt: null, primaryRole: "BUYER", roles: ["BUYER"] },
+    });
+    const r = await signInWithProvider(google(), {}, T0);
+    expect(r.userId).not.toBe(squatter.id);
+    expect(r.needsRole).toBe(true);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: r.userId } })).email).toBeNull();
+    expect(await prisma.oAuthAccount.count({ where: { userId: squatter.id } })).toBe(0);
+  });
+
+  it("concurrent links of two subjects to one email user: at most one links, the other gets its own user", async () => {
+    const existing = await prisma.user.create({
+      data: { email: "ama@example.com", emailVerifiedAt: T0, primaryRole: "BUYER", roles: ["BUYER"] },
+    });
+    const [a, b] = await Promise.all([
+      signInWithProvider(google({ providerUserId: "g-a" }), {}, T0),
+      signInWithProvider(google({ providerUserId: "g-b" }), {}, T0),
+    ]);
+    expect([a.userId, b.userId].filter((id) => id === existing.id)).toHaveLength(1);
+    expect(await prisma.oAuthAccount.count({ where: { userId: existing.id, provider: "GOOGLE" } })).toBe(1);
+  });
+
   it("concurrent first sign-ins with the same subject end on one user", async () => {
     const [a, b] = await Promise.all([signInWithProvider(google(), {}, T0), signInWithProvider(google(), {}, T0)]);
     expect(a.userId).toBe(b.userId);
@@ -131,11 +154,51 @@ describe("signInWithProvider", () => {
   });
 });
 
+describe("Google email authority (claims → signInWithProvider)", () => {
+  beforeEach(resetDb);
+
+  async function existingUser(email: string) {
+    return prisma.user.create({ data: { email, emailVerifiedAt: T0, primaryRole: "BUYER", roles: ["BUYER"] } });
+  }
+  const signIn = (claims: Record<string, unknown>) =>
+    signInWithProvider(profileFromClaims("GOOGLE", { sub: "g-1", email_verified: true, ...claims }, null), {}, T0);
+
+  it("non-gmail address without hd: separate user, not linked, email not stored", async () => {
+    const existing = await existingUser("ama@company.com.gh");
+    const r = await signIn({ email: "ama@company.com.gh" });
+    expect(r.userId).not.toBe(existing.id);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: r.userId } })).email).toBeNull();
+    expect(await prisma.oAuthAccount.count({ where: { userId: existing.id } })).toBe(0);
+  });
+
+  it("gmail address: links", async () => {
+    const existing = await existingUser("ama@gmail.com");
+    expect((await signIn({ email: "Ama@Gmail.com" })).userId).toBe(existing.id);
+  });
+
+  it("Workspace account (hd present): links", async () => {
+    const existing = await existingUser("ama@company.com.gh");
+    expect((await signIn({ email: "ama@company.com.gh", hd: "company.com.gh" })).userId).toBe(existing.id);
+  });
+});
+
 describe("profileFromClaims", () => {
   it("reads Google claims", () => {
     expect(
-      profileFromClaims("GOOGLE", { sub: "1", email: "a@b.co", email_verified: true, name: " Ama " }, null),
-    ).toEqual({ provider: "GOOGLE", providerUserId: "1", email: "a@b.co", emailVerified: true, name: "Ama" });
+      profileFromClaims("GOOGLE", { sub: "1", email: "a@gmail.com", email_verified: true, name: " Ama " }, null),
+    ).toEqual({ provider: "GOOGLE", providerUserId: "1", email: "a@gmail.com", emailVerified: true, name: "Ama" });
+  });
+
+  it("Google: verified only for @gmail.com or with an hd claim", () => {
+    expect(profileFromClaims("GOOGLE", { sub: "1", email: "a@b.co", email_verified: true }, null).emailVerified).toBe(false);
+    expect(profileFromClaims("GOOGLE", { sub: "1", email: "a@b.co", email_verified: true, hd: "" }, null).emailVerified).toBe(false);
+    expect(profileFromClaims("GOOGLE", { sub: "1", email: "a@b.co", email_verified: true, hd: "b.co" }, null).emailVerified).toBe(true);
+    expect(profileFromClaims("GOOGLE", { sub: "1", email: "a@gmail.com", email_verified: false }, null).emailVerified).toBe(false);
+    expect(profileFromClaims("GOOGLE", { sub: "1", email: "a@notgmail.com", email_verified: true }, null).emailVerified).toBe(false);
+  });
+
+  it("Apple: any verified email counts (relay emails included)", () => {
+    expect(profileFromClaims("APPLE", { sub: "s", email: "x@privaterelay.appleid.com", email_verified: "true" }, null).emailVerified).toBe(true);
   });
 
   it("treats a missing or false email_verified as unverified", () => {
@@ -221,5 +284,36 @@ describe("verifyIdToken", () => {
     await expect(verifyIdToken("GOOGLE", await sign({}, { iss: "https://accounts.google.com" }), g, keys)).resolves.toBeTruthy();
     const other = await setup();
     await expect(verifyIdToken("GOOGLE", await other.sign({}, { iss: "accounts.google.com" }), g, keys)).rejects.toThrow();
+  });
+});
+
+describe("providerEnabled", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const google = () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
+  };
+
+  it("is false without provider env", () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "");
+    vi.stubEnv("APPLE_CLIENT_ID", "");
+    expect(providerEnabled("google")).toBe(false);
+    expect(providerEnabled("apple")).toBe(false);
+  });
+
+  it("in production also requires APP_URL", () => {
+    google();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_URL", "");
+    expect(providerEnabled("google")).toBe(false);
+    vi.stubEnv("APP_URL", "https://needam.example");
+    expect(providerEnabled("google")).toBe(true);
+  });
+
+  it("outside production APP_URL is optional", () => {
+    google();
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("APP_URL", "");
+    expect(providerEnabled("google")).toBe(true);
   });
 });
