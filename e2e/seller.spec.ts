@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { db, newPhone, seedFurnitureRequest, tag } from "./fixtures";
+import { db, newPhone, seedFurnitureRequest, signUpSeller, tag } from "./fixtures";
+import { signUp } from "./helpers/auth";
 
 test.afterAll(() => db.$disconnect());
 
@@ -14,21 +15,7 @@ const PNG = {
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-async function loginAsSeller(page: Page, phone = newPhone()) {
-  await page.goto("/login");
-  await page.getByLabel("Phone number").fill(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
-  await page.getByLabel("6-digit code").fill("000000");
-  await page.getByRole("button", { name: "Verify" }).click();
-  await expect(page).toHaveURL(/\/onboarding$/);
-  await page.getByLabel("Your name").fill("Esi Seller");
-  await page.getByLabel("Sell", { exact: true }).check();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Furniture", { exact: true }).check();
-  await page.getByLabel("Ashanti", { exact: true }).check();
-  await page.getByRole("button", { name: "Save and continue" }).click();
-  await expect(page).toHaveURL(/\/seller\/feed$/);
-}
+const loginAsSeller = (page: Page) => signUpSeller(page, "Esi Seller");
 
 async function sendOffer(page: Page, requestId: string, price: string) {
   await page.goto(`/requests/${requestId}`);
@@ -91,8 +78,10 @@ test.describe("seller", () => {
     // A visitor finds it by searching "sofa" and can open it.
     const visitor = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await visitor.goto("/");
-    await visitor.getByRole("search").first().getByLabel("Search listings").fill("sofa");
-    await visitor.getByRole("search").first().getByRole("button", { name: "Search" }).click();
+    await visitor.getByRole("button", { name: "Search Needam" }).click();
+    const sheet = visitor.getByRole("dialog", { name: "Search Needam" });
+    await sheet.getByLabel("What").fill("sofa");
+    await sheet.getByRole("button", { name: "Search" }).click();
     await expect(visitor).toHaveURL(/q=sofa/);
     await visitor.getByRole("link", { name: /Grey 3-seater sofa/ }).first().click();
     await expect(visitor.getByRole("heading", { name: "Grey 3-seater sofa" })).toBeVisible();
@@ -102,19 +91,11 @@ test.describe("seller", () => {
 
   test("non-sellers are redirected away from seller pages", async ({ page, browser }) => {
     await page.goto("/seller/feed");
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/seller\/feed\?auth=signin&next=%2Fseller%2Ffeed$/);
     const buyer = await (await browser.newContext()).newPage();
-    await buyer.goto("/login");
-    await buyer.getByLabel("Phone number").fill(newPhone());
-    await buyer.getByRole("button", { name: "Send code" }).click();
-    await buyer.getByLabel("6-digit code").fill("000000");
-    await buyer.getByRole("button", { name: "Verify" }).click();
-    await expect(buyer).toHaveURL(/\/onboarding$/);
+    await signUp(buyer, { role: "BUYER", name: "Kojo Buyer" });
     await buyer.goto("/seller/feed");
-    await expect(buyer).toHaveURL(/\/onboarding$/); // no primary role yet
-    await buyer.getByLabel("Your name").fill("Kojo Buyer");
-    await buyer.getByLabel("Buy", { exact: true }).check();
-    await buyer.getByRole("button", { name: "Continue" }).click();
+    await expect(buyer).toHaveURL(/\/seller\/start\?next=%2Fseller%2Ffeed$/);
     await buyer.goto("/seller/coverage");
     await expect(buyer).toHaveURL(/\/seller\/start\?next=%2Fseller%2Fcoverage$/); // buyers are invited to start selling
     await buyer.context().close();

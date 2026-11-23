@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
+import { signUp } from "./helpers/auth";
 
 /** Direct DB access to the e2e database (Ruling R5). */
 const e2eUrl = process.env.E2E_DATABASE_URL;
@@ -36,32 +37,19 @@ export async function seedFurnitureRequest(title: string, buyerPhone = newPhone(
   return request.id;
 }
 
-async function verifyPhone(page: Page, phone: string) {
-  await page.goto("/login");
-  await page.getByLabel("Phone number").fill(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
-  await page.getByLabel("6-digit code").fill("000000");
-  await page.getByRole("button", { name: "Verify" }).click();
-  await expect(page).toHaveURL(/\/onboarding$/);
+/** Signs up a new buyer through the auth card (from home) and stays on the home page. */
+export async function signUpBuyer(page: Page, name = "Ama Buyer"): Promise<{ email: string; password: string }> {
+  const account = await signUp(page, { role: "BUYER", name });
+  await expect(page).toHaveURL(/localhost:\d+\/$/);
+  return account;
 }
 
-/** Signs up a new buyer through the UI and lands on the home page. */
-export async function signUpBuyer(page: Page, phone: string, name = "Ama Buyer") {
-  await verifyPhone(page, phone);
-  await page.getByLabel("Your name").fill(name);
-  await page.getByLabel("Buy", { exact: true }).check();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/$/);
-}
-
-/** Signs up a new seller of Furniture in Ashanti through the UI and lands on the seller feed. */
-export async function signUpSeller(page: Page, phone: string, name = "Esi Seller") {
-  await verifyPhone(page, phone);
-  await page.getByLabel("Your name").fill(name);
-  await page.getByLabel("Sell", { exact: true }).check();
-  await page.getByRole("button", { name: "Continue" }).click();
+/** Signs up a new seller of Furniture in Ashanti through the card and coverage; lands on the seller feed. */
+export async function signUpSeller(page: Page, name = "Esi Seller"): Promise<{ email: string; password: string }> {
+  const account = await signUp(page, { role: "SELLER", name });
   await page.getByLabel("Furniture", { exact: true }).check();
   await page.getByLabel("Ashanti", { exact: true }).check();
-  await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.getByRole("button", { name: "Save coverage" }).click();
   await expect(page).toHaveURL(/\/seller\/feed$/);
+  return account;
 }

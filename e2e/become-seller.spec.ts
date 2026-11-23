@@ -1,13 +1,12 @@
 import { test, expect } from "@playwright/test";
-import { db, newPhone, signUpBuyer } from "./fixtures";
+import { db, signUpBuyer } from "./fixtures";
 
 test.afterAll(() => db.$disconnect());
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
 test("a buyer clicks Sell, confirms on /seller/start, saves coverage and can post a listing", async ({ page }) => {
-  const phone = newPhone();
-  await signUpBuyer(page, phone, "Kojo Buyer");
+  const { email } = await signUpBuyer(page, "Kojo Buyer");
 
   await page.getByRole("banner").getByRole("link", { name: "Sell", exact: true }).click();
   await expect(page).toHaveURL(/\/seller\/start\?next=%2Flistings%2Fnew$/);
@@ -15,7 +14,7 @@ test("a buyer clicks Sell, confirms on /seller/start, saves coverage and can pos
 
   await page.getByRole("button", { name: "Start selling" }).click();
   await expect(page).toHaveURL(/\/seller\/coverage$/);
-  const user = await db.user.findFirstOrThrow({ where: { phone: `+233${phone.slice(1)}` } });
+  const user = await db.user.findFirstOrThrow({ where: { email } });
   expect(user.roles).toContain("SELLER");
 
   await page.getByLabel("Furniture", { exact: true }).check();

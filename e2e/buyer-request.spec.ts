@@ -1,21 +1,16 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
+import { signUp } from "./helpers/auth";
 
 const db = new PrismaClient({ datasourceUrl: process.env.E2E_DATABASE_URL });
 test.afterAll(() => db.$disconnect());
 
-const newPhone = () => `024${Math.floor(1_000_000 + Math.random() * 9_000_000)}`;
-
-async function loginBuyer(page: Page, phone: string, name: string, next: string) {
-  await page.goto(`/login?next=${encodeURIComponent(next)}`);
-  await page.getByLabel("Phone number").fill(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
-  await page.getByLabel("6-digit code").fill("000000");
-  await page.getByRole("button", { name: "Verify" }).click();
-  await expect(page).toHaveURL(/\/onboarding$/);
-  await page.getByLabel("Your name").fill(name);
-  await page.getByLabel("Buy", { exact: true }).check();
-  await page.getByRole("button", { name: "Continue" }).click();
+/** Opens `next` signed out (its guard shows the card there) and creates a buyer account in place. */
+async function signUpBuyerAt(page: Page, name: string, next: string) {
+  await page.goto(next);
+  const account = await signUp(page, { role: "BUYER", name, open: false });
+  await expect(page).toHaveURL(new RegExp(`${next.replace(/[?]/g, "\\?")}$`));
+  return account;
 }
 
 async function seedListings() {
@@ -33,6 +28,8 @@ async function seedListings() {
       });
     }
   }
+  // Other specs keep adding listings to the shared e2e database: keep these the newest so home shows them.
+  await db.listing.updateMany({ where: { sellerId: seller.id }, data: { createdAt: new Date() } });
 }
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -48,33 +45,29 @@ test.describe("phone", () => {
     const request = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Request/ });
     await expect(request).toBeVisible();
     await request.click();
-    await expect(page).toHaveURL(/\/login\?next=%2Frequests%2Fnew|\/requests\/new/);
+    await expect(page).toHaveURL(/\/requests\/new\?auth=signin&next=%2Frequests%2Fnew$/);
   });
 
   test("searching for nothing shows the banner pre-filling the title", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("search").first().getByLabel("Search listings").fill("zzzz");
-    await page.getByRole("search").first().getByRole("button", { name: "Search" }).click();
+    await page.getByRole("button", { name: "Search Needam" }).click();
+    const sheet = page.getByRole("dialog", { name: "Search Needam" });
+    await sheet.getByLabel("What").fill("zzzz");
+    await sheet.getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL(/q=zzzz/);
     const link = page.getByRole("link", { name: "Post a request" }).first();
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute("href", "/requests/new?title=zzzz");
     await link.click();
-    await page.getByLabel("Phone number").fill(newPhone());
-    await page.getByRole("button", { name: "Send code" }).click();
-    await page.getByLabel("6-digit code").fill("000000");
-    await page.getByRole("button", { name: "Verify" }).click();
-    await page.getByLabel("Your name").fill("Zed Buyer");
-    await page.getByLabel("Buy", { exact: true }).check();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.goto("/requests/new?title=zzzz");
+    // Signed out: the card opens on the form's page; after sign-up the action continues with the title kept.
+    await signUp(page, { role: "BUYER", name: "Zed Buyer", open: false });
+    await expect(page).toHaveURL(/\/requests\/new\?title=zzzz$/);
     await expect(page.getByLabel("What do you need?")).toHaveValue("zzzz");
   });
 
   test("buyer posts a request; public page shows budget and hides identity", async ({ page, request }) => {
-    const phone = newPhone();
-    await loginBuyer(page, phone, "Kofi Buyer", "/requests/new");
-    await page.goto("/requests/new");
+    const { email } = await signUpBuyerAt(page, "Kofi Buyer", "/requests/new");
+    await db.user.update({ where: { email }, data: { phone: `+233${Math.floor(200_000_000 + Math.random() * 99_999_999)}` } });
     await page.getByLabel("What do you need?").fill("3 seater sofa");
     await expect(page.getByLabel("Category")).toHaveValue(/.+/); // auto-suggested
     await expect(page.getByLabel("Category").locator("option:checked")).toHaveText("Furniture");
@@ -94,13 +87,14 @@ test.describe("phone", () => {
     await expect(page.getByRole("link", { name: "Share on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=3%20seater%20sofa%20/);
 
     // Anonymous fetch of the public HTML: no phone (any form), no buyer id, no owner controls.
-    const user = await db.user.findUniqueOrThrow({ where: { phone: `+233${phone.slice(1)}` } });
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    const phone = `0${user.phone!.slice(4)}`;
     const res = await request.get(page.url());
     expect(res.ok()).toBe(true);
     const html = await res.text();
     expect(html).toContain("3 seater sofa");
     expect(html).toContain('property="og:title"');
-    for (const needle of [phone, phone.slice(1), `+233${phone.slice(1)}`, user.id]) expect(html).not.toContain(needle);
+    for (const needle of [phone, phone.slice(1), user.phone!, user.id, email]) expect(html).not.toContain(needle);
     expect(html).not.toContain("Mark fulfilled");
 
     // Close it.
@@ -120,7 +114,7 @@ test.describe("desktop", () => {
     await expect(page.getByRole("complementary", { name: "What buyers need" })).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.getByRole("banner").getByRole("link", { name: "Post a request" }).click();
-    await expect(page).toHaveURL(/\/login\?next=%2Frequests%2Fnew|\/requests\/new/);
+    await expect(page).toHaveURL(/\/requests\/new\?auth=signin&next=%2Frequests%2Fnew$/);
   });
 });
 

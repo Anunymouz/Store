@@ -1,12 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { db, newPhone, signUpBuyer } from "./fixtures";
+import { db, signUpBuyer } from "./fixtures";
 
 test.afterAll(() => db.$disconnect());
 
 test("fulfilling with an absurdly large price shows friendly copy instead of a 500", async ({ page }) => {
-  const phone = newPhone();
-  await signUpBuyer(page, phone, "Ama Buyer");
-  const buyer = await db.user.findFirstOrThrow({ where: { phone: `+233${phone.slice(1)}` } });
+  const { email } = await signUpBuyer(page, "Ama Buyer");
+  const buyer = await db.user.findFirstOrThrow({ where: { email } });
   const category = await db.category.findFirstOrThrow({ where: { slug: "furniture" } });
   const region = await db.region.findFirstOrThrow({ where: { name: "Ashanti" } });
   const request = await db.request.create({

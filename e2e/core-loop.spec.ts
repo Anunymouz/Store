@@ -13,8 +13,10 @@ test("buyer and seller: request, offer, chat, share number, fulfil", async ({ br
   const seller = await sellerCtx.newPage();
 
   // The seller joins first so the new request notifies them.
-  await signUpSeller(seller, newPhone());
-  await signUpBuyer(buyer, buyerPhone, "Kofi Buyer");
+  await signUpSeller(seller);
+  const { email: buyerEmail } = await signUpBuyer(buyer, "Kofi Buyer");
+  // A saved phone, so "Share my phone number" is one confirm step (asking for it is covered in account.spec).
+  await db.user.update({ where: { email: buyerEmail }, data: { phone: `+233${buyerPhone.slice(1)}` } });
 
   // Buyer posts a request.
   await buyer.goto("/requests/new");
@@ -85,7 +87,7 @@ test("buyer and seller: request, offer, chat, share number, fulfil", async ({ br
 test("a stranger gets a 404 for someone else's conversation", async ({ browser }) => {
   const buyerCtx = await browser.newContext();
   const buyer = await buyerCtx.newPage();
-  await signUpBuyer(buyer, newPhone());
+  await signUpBuyer(buyer);
   // The page streams inside a Suspense boundary, so the status is already 200; the not-found UI is what renders.
   await buyer.goto("/inbox/does-not-exist");
   await expect(buyer.getByText("This page could not be found")).toBeVisible();

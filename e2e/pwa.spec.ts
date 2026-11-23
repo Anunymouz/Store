@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { db, newPhone, signUpBuyer, signUpSeller } from "./fixtures";
+import { db, signUpBuyer, signUpSeller } from "./fixtures";
 
 test.afterAll(() => db.$disconnect());
 
@@ -117,7 +117,7 @@ for (const width of [360, 768, 1440]) {
   test(`no horizontal scroll at ${width}px on /inbox and /account`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width, height: 800 } });
     const page = await ctx.newPage();
-    await signUpBuyer(page, newPhone());
+    await signUpBuyer(page);
     for (const path of ["/inbox", "/account"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -128,29 +128,27 @@ for (const width of [360, 768, 1440]) {
 }
 
 test("account page: details, seller links and log out", async ({ browser }) => {
-  const phone = newPhone();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
-  await signUpSeller(page, phone, "Esi Seller");
+  const { email } = await signUpSeller(page, "Esi Seller");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Account" }).click();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByText(`+233${phone.slice(1)}`)).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
   await expect(page.getByText("Esi Seller")).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit coverage" })).toHaveAttribute("href", "/seller/coverage");
   await expect(page.getByRole("link", { name: "My listings" })).toHaveAttribute("href", "/seller/listings");
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/account");
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page).toHaveURL(/\/account\?auth=signin/);
   await ctx.close();
 });
 
 test("desktop header shows the unread notification count", async ({ browser }) => {
-  const phone = newPhone();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
-  await signUpBuyer(page, phone);
-  const user = await db.user.findUniqueOrThrow({ where: { phone: `+233${phone.slice(1)}` } });
+  const { email } = await signUpBuyer(page);
+  const user = await db.user.findUniqueOrThrow({ where: { email } });
   await db.notification.createMany({ data: [{ userId: user.id, type: "NEW_OFFER", payload: { requestId: "x", requestTitle: "Sofa", pricePesewas: 100 } }, { userId: user.id, type: "NEW_MESSAGE", payload: { conversationId: "x", preview: "hi" } }] });
   await page.goto("/");
   await expect(page.getByRole("banner").getByTestId("unread-count")).toHaveText("2");

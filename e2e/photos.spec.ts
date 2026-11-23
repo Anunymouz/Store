@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { db, newPhone, signUpSeller } from "./fixtures";
+import { db, signUpSeller } from "./fixtures";
 
 test.afterAll(() => db.$disconnect());
 
 test("picking too many listing photos shows friendly copy before submit", async ({ page }) => {
-  await signUpSeller(page, newPhone());
+  await signUpSeller(page);
   await page.goto("/listings/new");
   await page.waitForLoadState("networkidle"); // let React hydrate before the input listener matters
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
