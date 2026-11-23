@@ -107,6 +107,13 @@ for (const viewport of [
       await authCard(page).getByRole("link", { name: "Close" }).click();
       await expect(authCard(page)).toHaveCount(0);
       await expect(page).toHaveURL(/\/listings\?condition=USED$/);
+
+      // The Close link also gives focus back to the opener.
+      await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
+      await expect(authCard(page).getByLabel("Email")).toBeFocused();
+      await authCard(page).getByRole("link", { name: "Close" }).click();
+      await expect(authCard(page)).toHaveCount(0);
+      await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeFocused();
     });
 
     test("focus stays inside the card", async ({ page }) => {
