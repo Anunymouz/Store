@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PriceTag } from "@/components/ui/PriceTag";
@@ -86,5 +88,13 @@ describe("Input, Tabs, Sheet", () => {
     expect(html).toContain("<dialog");
     expect(html).toContain('aria-label="Filters"');
     expect(html).toContain("body");
+  });
+});
+
+describe("Splash", () => {
+  it("root is on-dark so the focus ring is white on the teal overlay", () => {
+    // Splash renders null until its client effect runs, so assert on the source of the root element.
+    const src = readFileSync(path.resolve(__dirname, "../../src/components/Splash.tsx"), "utf8");
+    expect(src).toMatch(/data-testid="splash"\s+className=\{`on-dark [^`]*bg-teal/);
   });
 });

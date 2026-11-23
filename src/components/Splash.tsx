@@ -77,7 +77,7 @@ export function Splash() {
       role="dialog"
       aria-label="Welcome to Needam"
       data-testid="splash"
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-teal px-4 text-white transition-opacity ease-out ${
+      className={`on-dark fixed inset-0 z-50 flex flex-col items-center justify-center bg-teal px-4 text-white transition-opacity ease-out ${
         phase === "leaving" ? "opacity-0" : "opacity-100"
       }`}
       style={{ transitionDuration: `${phase === "leaving" ? FADE_MS : 0}ms` }}
