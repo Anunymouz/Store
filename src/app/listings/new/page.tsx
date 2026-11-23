@@ -1,15 +1,21 @@
 import { Suspense } from "react";
+import { gutter } from "@/components/AppShell";
 import { requireSeller } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
 import { ListingForm } from "./listing-form";
 
 export default function NewListingPage() {
   return (
-    <main className="mx-auto w-full max-w-lg px-4 py-6">
-      <h1 className="mb-4 text-2xl font-bold text-teal">Post a listing</h1>
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
-        <NewListing />
-      </Suspense>
+    <main className={`${gutter} pb-10 pt-5 lg:pb-16 lg:pt-8`}>
+      <div className="mx-auto flex w-full max-w-[600px] flex-col gap-6">
+        <header className="flex flex-col gap-1.5">
+          <h1 className="font-display text-[30px] leading-tight tracking-[-0.03em] text-ink md:text-[38px]">Post a listing</h1>
+          <p className="text-muted">Put something up for sale. Buyers near you can find it.</p>
+        </header>
+        <Suspense fallback={<p className="text-muted">Loading…</p>}>
+          <NewListing />
+        </Suspense>
+      </div>
     </main>
   );
 }

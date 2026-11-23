@@ -2,12 +2,16 @@ import Link from "next/link";
 import { lookup } from "@/lib/lookup";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Button } from "@/components/Button";
+import { ImageIcon } from "lucide-react";
+import { gutter } from "@/components/AppShell";
 import { SellerNav } from "@/components/SellerNav";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { PriceTag } from "@/components/ui/PriceTag";
 import { setListingStatusAction } from "@/app/listings/actions";
 import { requireSeller } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
-import { formatPesewas } from "@/lib/money";
+import { LocalImageStore } from "@/lib/images/local";
 
 const ERRORS: Record<string, string> = {
   forbidden: "That isn't your listing.",
@@ -18,7 +22,7 @@ const ERRORS: Record<string, string> = {
 
 export default function MyListingsPage({ searchParams }: PageProps<"/seller/listings">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+    <main className={`${gutter} flex flex-col gap-6 pb-12 pt-3 lg:pt-5`}>
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <MyListings searchParams={searchParams} />
       </Suspense>
@@ -26,7 +30,7 @@ export default function MyListingsPage({ searchParams }: PageProps<"/seller/list
   );
 }
 
-function StatusButton({ id, status, label, variant }: { id: string; status: string; label: string; variant: "primary" | "ghost" }) {
+function StatusButton({ id, status, label, variant }: { id: string; status: string; label: string; variant: "primary" | "outline" }) {
   return (
     <form action={setListingStatusAction}>
       <input type="hidden" name="listingId" value={id} />
@@ -48,39 +52,52 @@ async function MyListings({ searchParams }: { searchParams: PageProps<"/seller/l
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     select: { id: true, title: true, pricePesewas: true, status: true, photos: { select: { path: true }, take: 1, orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
   });
+  const store = new LocalImageStore();
   return (
     <>
       <SellerNav current="listings" />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-teal">My listings</h1>
-        <Link href="/listings/new" className="flex min-h-11 items-center rounded-lg bg-amber px-4 font-bold text-ink">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-[28px] leading-tight tracking-[-0.03em] text-ink md:text-[34px]">My listings</h1>
+        <Link href="/listings/new" className={buttonClass("amber", "md", "no-underline")}>
           Post a listing
         </Link>
       </div>
-      {error ? (
-        <p role="alert" className="rounded-lg bg-white p-3 font-bold text-ink ring-2 ring-amber">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="alert">{error}</Notice> : null}
       {listings.length === 0 ? (
-        <p className="rounded-xl bg-white p-4 text-muted">You haven&apos;t posted anything yet.</p>
+        <p className="rounded-card bg-surface p-5 text-muted">You haven&apos;t posted anything yet.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {listings.map((l) => (
-            <li key={l.id} className="flex min-w-0 flex-col gap-2 rounded-xl bg-white p-3 shadow-sm">
-              <Link href={`/listings/${l.id}`} className="flex min-w-0 flex-col">
-                <span className="truncate font-bold">{l.title}</span>
-                <span className="text-sm text-muted">
-                  {formatPesewas(l.pricePesewas)} · {l.status === "SOLD" ? "Sold" : "Live"}
-                </span>
-              </Link>
-              <div className="flex flex-wrap gap-2">
-                {l.status === "ACTIVE" ? <StatusButton id={l.id} status="SOLD" label="Mark as sold" variant="primary" /> : null}
-                {l.status === "SOLD" ? <StatusButton id={l.id} status="ACTIVE" label="Put back on sale" variant="primary" /> : null}
-                <StatusButton id={l.id} status="REMOVED" label="Remove" variant="ghost" />
-              </div>
-            </li>
-          ))}
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {listings.map((l) => {
+            const sold = l.status === "SOLD";
+            return (
+              <li key={l.id} className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-white p-3">
+                <Link href={`/listings/${l.id}`} className="flex min-w-0 items-center gap-3 text-ink no-underline">
+                  <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-surface text-teal">
+                    {l.photos[0] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={store.url(l.photos[0].path)} alt="" className={`size-full object-cover ${sold ? "opacity-60" : ""}`} />
+                    ) : (
+                      <ImageIcon size={28} strokeWidth={1.5} aria-label="No photo" role="img" />
+                    )}
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <PriceTag pesewas={l.pricePesewas} size="phone" />
+                    <span className="truncate font-medium">{l.title}</span>
+                    <span
+                      className={`w-fit rounded-pill px-2 py-0.5 text-xs font-bold ${sold ? "bg-ink text-white" : "bg-board-sub text-teal-deep"}`}
+                    >
+                      {sold ? "Sold" : "Live"}
+                    </span>
+                  </span>
+                </Link>
+                <div className="flex flex-wrap gap-2">
+                  {l.status === "ACTIVE" ? <StatusButton id={l.id} status="SOLD" label="Mark as sold" variant="primary" /> : null}
+                  {sold ? <StatusButton id={l.id} status="ACTIVE" label="Put back on sale" variant="primary" /> : null}
+                  <StatusButton id={l.id} status="REMOVED" label="Remove" variant="outline" />
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

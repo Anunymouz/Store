@@ -5,8 +5,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { gutter } from "@/components/AppShell";
+import { buttonClass } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { PriceTag } from "@/components/ui/PriceTag";
 import { currentUser } from "@/lib/auth/session";
-import { formatPesewas } from "@/lib/money";
 import { prisma } from "@/lib/db";
 import { listOffersForRequest } from "@/lib/offers/service";
 import { getPublicRequest } from "@/lib/requests/service";
@@ -33,12 +36,19 @@ export async function generateMetadata({ params }: PageProps<"/requests/[id]">):
 
 export default function RequestPage({ params, searchParams }: PageProps<"/requests/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6">
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
-        <RequestContent params={params} searchParams={searchParams} />
-      </Suspense>
+    <main className={`${gutter} pb-12 pt-5 lg:pb-16 lg:pt-8`}>
+      <div className="mx-auto w-full max-w-[960px]">
+        <Suspense fallback={<HeroFallback />}>
+          <RequestContent params={params} searchParams={searchParams} />
+        </Suspense>
+      </div>
     </main>
   );
+}
+
+/** The board's footprint while the request loads, so the page does not jump. */
+function HeroFallback() {
+  return <div aria-hidden="true" className="h-[188px] rounded-card bg-surface md:h-[232px]" />;
 }
 
 async function baseUrl(): Promise<string> {
@@ -75,49 +85,46 @@ async function RequestContent({
   const error = lookup(ERRORS, sp.error);
 
   return (
-    <div className="flex flex-col gap-6">
-      {error ? (
-        <p role="alert" className="rounded-lg bg-white p-3 font-bold text-ink ring-2 ring-amber">
-          {error}
-        </p>
-      ) : null}
+    <div className="flex flex-col gap-10">
+      {error ? <Notice tone="alert">{error}</Notice> : null}
       <RequestSummary request={request} shareUrl={`${await baseUrl()}/requests/${id}`} />
       {isOwner ? <OwnerPanel request={request} offers={offers} /> : null}
       {!user && isOpen ? (
-        <p className="rounded-xl bg-white p-4">
-          Do you sell this?{" "}
-          <Link href={`/login?next=${encodeURIComponent(`/requests/${id}`)}`} className="font-bold text-teal underline">
+        <section className="flex flex-col items-start gap-3 rounded-card bg-amber-tint p-5 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-display text-[20px] text-ink">Do you sell this?</h2>
+            <p className="text-sm text-muted">Sign in as a seller to send the buyer your price.</p>
+          </div>
+          <Link href={`/login?next=${encodeURIComponent(`/requests/${id}`)}`} className={buttonClass("ink", "md", "shrink-0 no-underline")}>
             Sign in to make an offer
           </Link>
-        </p>
+        </section>
       ) : null}
       {canOffer && (myOffer || isOpen) ? (
-        <section aria-label="Your offer" className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm">
-          {offerNotice ? (
-            <p role="status" className="rounded-lg bg-mint p-3 font-bold">
-              {offerNotice}
-            </p>
-          ) : null}
+        <section aria-label="Your offer" className="flex flex-col gap-5 rounded-card border border-line bg-white p-5 md:p-6">
+          {offerNotice ? <Notice tone="status">{offerNotice}</Notice> : null}
           {myOffer ? (
             <>
-              <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="text-xl font-bold text-teal">Your offer: {formatPesewas(myOffer.pricePesewas)}</h2>
+              <div className="flex min-w-0 flex-col gap-2">
+                <h2 className="flex flex-wrap items-baseline gap-x-2 font-display text-[20px] text-ink">
+                  Your offer: <PriceTag pesewas={myOffer.pricePesewas} size="phone" className="md:text-[24px]" />
+                </h2>
                 <p className="break-words">{myOffer.note}</p>
                 <p className="text-sm text-muted">Available: {myOffer.availability}</p>
                 {myOffer.photos.length > 0 ? (
-                  <ul className="flex gap-1 overflow-x-auto">
-                    {myOffer.photos.map((p) => (
+                  <ul className="flex gap-2 overflow-x-auto">
+                    {myOffer.photos.map((p, i) => (
                       <li key={p.url} className="shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.url} alt="" className="h-20 w-20 rounded object-cover" />
+                        <img src={p.url} alt={`Your offer photo ${i + 1}`} className="size-20 rounded-[10px] object-cover" />
                       </li>
                     ))}
                   </ul>
                 ) : null}
               </div>
               {isOpen ? (
-                <>
-                  <h3 className="font-bold">Edit your offer</h3>
+                <div className="flex flex-col gap-4 border-t border-line pt-5">
+                  <h3 className="font-display text-[18px] text-ink">Edit your offer</h3>
                   <OfferForm
                     requestId={id}
                     existing={{
@@ -127,12 +134,12 @@ async function RequestContent({
                       availability: myOffer.availability,
                     }}
                   />
-                </>
+                </div>
               ) : null}
             </>
           ) : (
             <>
-              <h2 className="text-xl font-bold text-teal">Make an offer</h2>
+              <h2 className="font-display text-[24px] tracking-[-0.02em] text-ink">Make an offer</h2>
               <OfferForm requestId={id} />
             </>
           )}

@@ -1,61 +1,62 @@
+import { Share2 } from "lucide-react";
+import { Board } from "@/components/ui/Board";
+import { buttonClass } from "@/components/ui/Button";
 import { CONDITION_LABEL, NEEDED_BY_LABEL, formatBudget } from "@/lib/requests/format";
 import type { PublicRequestView } from "@/lib/requests/service";
 
-const STATUS_LABEL = { OPEN: "Open", FULFILLED: "Fulfilled", EXPIRED: "Expired", CLOSED: "Closed" } as const;
+const STATUS_LABEL = { OPEN: undefined, FULFILLED: "Fulfilled", EXPIRED: "Expired", CLOSED: "Closed" } as const;
 
-/** Public, shareable view of a request. Takes only the public view, never buyer identity. */
+/**
+ * Public, shareable view of a request: the board as the hero, then the facts, photos and the WhatsApp share.
+ * Takes only the public view, never buyer identity beyond the first name.
+ */
 export function RequestSummary({ request: r, shareUrl }: { request: PublicRequestView; shareUrl: string }) {
   const place = [r.town?.name, r.region.name].filter(Boolean).join(", ");
-  const budget = formatBudget(r);
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${r.title} ${shareUrl}`)}`;
   const facts: [string, string][] = [
-    ["Budget", budget ?? "Not stated"],
-    ["Quantity", `${r.quantity} (${r.kind === "WHOLESALE" ? "wholesale" : "retail"})`],
+    ["Quantity", String(r.quantity)],
     ["Condition", CONDITION_LABEL[r.condition]],
     ["Needed", NEEDED_BY_LABEL[r.neededBy]],
-    ["Where", place],
     ["Category", r.category.name],
   ];
   return (
-    <article className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm">
-      <header className="flex flex-col gap-2">
-        <span
-          className={`w-fit rounded-full px-3 py-1 text-sm font-bold ${r.status === "OPEN" ? "bg-teal text-white" : "bg-ink/10 text-ink"}`}
-        >
-          {STATUS_LABEL[r.status]}
-        </span>
-        <h1 className="text-2xl font-bold text-teal">{r.title}</h1>
-        <p className="text-sm text-muted">
-          Posted by {r.buyerFirstName} · {r.offerCount} {r.offerCount === 1 ? "offer" : "offers"}
-        </p>
-      </header>
-      {r.photos.length > 0 ? (
-        <ul className="flex gap-2 overflow-x-auto">
-          {r.photos.map((p) => (
-            <li key={p.url} className="shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt="" className="h-40 w-40 rounded-lg object-cover" />
-            </li>
+    <article className="flex flex-col gap-6">
+      <Board
+        kind={r.kind === "WHOLESALE" ? "Wholesale" : "Retail"}
+        where={place}
+        title={r.title}
+        budget={formatBudget(r)}
+        offers={r.offerCount}
+        status={STATUS_LABEL[r.status]}
+      />
+      <div className="flex flex-col gap-5">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line md:grid-cols-4">
+          {facts.map(([k, v]) => (
+            <div key={k} className="flex min-w-0 flex-col gap-0.5 bg-white px-4 py-3">
+              <dt className="text-[13px] text-muted">{k}</dt>
+              <dd className="break-words font-semibold">{v}</dd>
+            </div>
           ))}
-        </ul>
-      ) : null}
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
-        {facts.map(([k, v]) => (
-          <div key={k} className="min-w-0">
-            <dt className="text-xs text-muted">{k}</dt>
-            <dd className="font-bold">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      {r.description ? <p className="whitespace-pre-line">{r.description}</p> : null}
-      <a
-        href={whatsapp}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex min-h-11 w-full items-center justify-center rounded-lg bg-teal px-5 font-bold text-white sm:w-fit"
-      >
-        Share on WhatsApp
-      </a>
+        </dl>
+        {r.description ? <p className="max-w-[68ch] whitespace-pre-line break-words">{r.description}</p> : null}
+        {r.photos.length > 0 ? (
+          <ul className="flex snap-x gap-2.5 overflow-x-auto pb-1" aria-label="Photos">
+            {r.photos.map((p, i) => (
+              <li key={p.url} className="shrink-0 snap-start">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.url} alt={`Photo ${i + 1} of ${r.title}`} className="size-40 rounded-card object-cover md:size-48" />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">Posted by {r.buyerFirstName}</p>
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "md", "w-full no-underline sm:w-auto")}>
+            <Share2 size={18} aria-hidden="true" />
+            Share on WhatsApp
+          </a>
+        </div>
+      </div>
     </article>
   );
 }

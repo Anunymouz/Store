@@ -25,7 +25,7 @@ export function PhotoInput({ id = "photos", name = "photos", max }: { id?: strin
         type="file"
         accept="image/jpeg,image/png,image/webp"
         multiple
-        className="min-w-0 text-sm"
+        className="min-w-0 rounded-xl border border-dashed border-field bg-surface p-3 text-sm text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-pill file:border file:border-solid file:border-teal file:bg-white file:px-4 file:font-display file:text-[15px] file:text-teal hover:file:bg-teal/10"
         aria-describedby={message ? `${id}-problem` : undefined}
         onChange={(e) => {
           const problem = checkPhotos(Array.from(e.currentTarget.files ?? []), max);
@@ -34,7 +34,7 @@ export function PhotoInput({ id = "photos", name = "photos", max }: { id?: strin
         }}
       />
       {message ? (
-        <p id={`${id}-problem`} role="alert" className="rounded-lg bg-white p-2 text-sm font-bold text-ink ring-2 ring-amber">
+        <p id={`${id}-problem`} role="alert" className="rounded-xl border border-amber bg-amber-tint p-3 text-sm font-semibold text-ink">
           {message}
         </p>
       ) : null}

@@ -1,4 +1,7 @@
-import { Button } from "@/components/Button";
+import { StickyAction } from "@/components/StickyAction";
+import { Button } from "@/components/ui/Button";
+import { ChoiceChip } from "@/components/ui/ChoiceChip";
+import { Notice } from "@/components/ui/Notice";
 
 type Option = { id: string; name: string };
 
@@ -16,8 +19,22 @@ export type CoverageDefaults = {
   allRegions: boolean;
 };
 
+function Group({ legend, hint, children }: { legend: string; hint: string; children: React.ReactNode }) {
+  const hintId = `coverage-${legend.toLowerCase().replace(/\W+/g, "-")}-hint`;
+  return (
+    <fieldset aria-describedby={hintId} className="flex min-w-0 flex-col gap-3">
+      <legend className="font-display mb-1 text-[20px] text-ink">{legend}</legend>
+      <p id={hintId} className="text-sm text-muted">
+        {hint}
+      </p>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </fieldset>
+  );
+}
+
 /**
- * Categories / regions / bulk form of /seller/coverage. `action` is `saveCoverage`.
+ * Categories / wholesale / regions chip pickers of /seller/coverage. `action` is `saveCoverage`.
+ * Wholesale chips repeat the category names, so each carries a hidden "wholesale" in its name.
  */
 export function CoverageForm({
   action,
@@ -40,47 +57,44 @@ export function CoverageForm({
   const bulk = new Set(defaults?.bulkCategoryIds);
   const regs = new Set(defaults?.regionIds);
   return (
-    <form action={action} className="flex flex-col gap-6">
-      {error ? (
-        <p role="alert" className="rounded-lg bg-white p-3 font-bold text-ink ring-2 ring-amber">
-          {error}
-        </p>
-      ) : null}
-      <fieldset className="flex flex-col">
-        <legend className="mb-1 font-bold">Categories (pick at least one)</legend>
+    <form action={action} className="flex flex-col gap-8">
+      {error ? <Notice tone="alert">{error}</Notice> : null}
+      <Group legend="Categories" hint="Pick at least one.">
         {categories.map((c) => (
-          <div key={c.id} className="flex flex-wrap items-center justify-between gap-x-4">
-            <label htmlFor={`cat-${c.id}`} className="flex min-h-11 items-center gap-3">
-              <input id={`cat-${c.id}`} type="checkbox" name="category" value={c.id} defaultChecked={cats.has(c.id)} className="h-5 w-5 accent-teal" />
-              {c.name}
-            </label>
-            {importer ? null : (
-              <label htmlFor={`bulk-${c.id}`} className="flex min-h-11 items-center gap-2 text-sm text-muted">
-                <input id={`bulk-${c.id}`} type="checkbox" name="bulk" value={c.id} defaultChecked={bulk.has(c.id)} className="h-5 w-5 accent-teal" />
-                I also sell wholesale/bulk
-              </label>
-            )}
-          </div>
+          <ChoiceChip key={c.id} type="checkbox" id={`cat-${c.id}`} name="category" value={c.id} label={c.name} defaultChecked={cats.has(c.id)} />
         ))}
-      </fieldset>
+      </Group>
       {importer ? (
-        <p className="text-muted">Importers cover All Ghana, with every category set to bulk.</p>
+        <p className="rounded-card bg-surface p-4 text-muted">Importers cover All Ghana, with every category set to bulk.</p>
       ) : (
-        <fieldset className="flex flex-col">
-          <legend className="mb-1 font-bold">Regions (pick at least one)</legend>
-          <label htmlFor="all-regions" className="flex min-h-11 items-center gap-3">
-            <input id="all-regions" type="checkbox" name="allRegions" defaultChecked={defaults?.allRegions} className="h-5 w-5 accent-teal" />
-            All Ghana
-          </label>
-          {regions.map((r) => (
-            <label key={r.id} htmlFor={`reg-${r.id}`} className="flex min-h-11 items-center gap-3">
-              <input id={`reg-${r.id}`} type="checkbox" name="region" value={r.id} defaultChecked={regs.has(r.id)} className="h-5 w-5 accent-teal" />
-              {r.name}
-            </label>
-          ))}
-        </fieldset>
+        <>
+          <Group legend="Wholesale too" hint="Categories where you also sell in bulk. Optional.">
+            {categories.map((c) => (
+              <ChoiceChip
+                key={c.id}
+                type="checkbox"
+                id={`bulk-${c.id}`}
+                name="bulk"
+                value={c.id}
+                label={c.name}
+                srSuffix="wholesale"
+                defaultChecked={bulk.has(c.id)}
+              />
+            ))}
+          </Group>
+          <Group legend="Regions" hint="Pick at least one, or All Ghana.">
+            <ChoiceChip type="checkbox" id="all-regions" name="allRegions" label="All Ghana" defaultChecked={defaults?.allRegions} />
+            {regions.map((r) => (
+              <ChoiceChip key={r.id} type="checkbox" id={`reg-${r.id}`} name="region" value={r.id} label={r.name} defaultChecked={regs.has(r.id)} />
+            ))}
+          </Group>
+        </>
       )}
-      <Button type="submit">{submitLabel}</Button>
+      <StickyAction>
+        <Button type="submit" size="lg" className="w-full lg:w-auto">
+          {submitLabel}
+        </Button>
+      </StickyAction>
     </form>
   );
 }

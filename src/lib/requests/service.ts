@@ -214,7 +214,7 @@ export async function listMyRequests(buyerId: string) {
   const rows = await prisma.request.findMany({
     where: { buyerId },
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { offers: true } } },
+    include: { _count: { select: { offers: true } }, region: { select: { name: true } }, town: { select: { name: true } } },
   });
   return rows.map(({ _count, ...r }) => ({ ...r, offerCount: _count.offers }));
 }

@@ -128,6 +128,8 @@ describe("lifecycle", () => {
     const list = await listMyRequests(buyerId);
     expect(list.map((x) => x.id)).toEqual([b.id, a.id]);
     expect(list.map((x) => x.offerCount)).toEqual([0, 1]);
+    expect(list[0].region.name).toEqual(expect.any(String)); // the boards on /me/requests show the place
+    expect(list[0]).toHaveProperty("town");
   });
 });
 

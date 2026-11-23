@@ -9,6 +9,7 @@ import { Button as LegacyButton } from "@/components/Button";
 import { Input } from "@/components/ui/Input";
 import { Tabs } from "@/components/ui/Tabs";
 import { Sheet } from "@/components/ui/Sheet";
+import { ChoiceChip } from "@/components/ui/ChoiceChip";
 
 describe("PriceTag", () => {
   it("formats GH₵ and uses the card size class (24px)", () => {
@@ -44,6 +45,39 @@ describe("Board", () => {
   });
   it("singular offer", () => {
     expect(renderToStaticMarkup(<Board kind="Retail" where="x" title="t" budget={null} offers={1} href="/r" />)).toContain("1 offer<");
+  });
+});
+
+describe("Board hero", () => {
+  const html = renderToStaticMarkup(
+    <Board kind="Wholesale" where="Kumasi, Ashanti" title="Bags of rice" budget="Up to GH₵9,000" offers={0} status="Closed" />,
+  );
+  it("without href it is the page hero: no link, the title is the h1", () => {
+    expect(html).not.toContain("<a");
+    expect(html).toMatch(/<h1[^>]*>Bags of rice<\/h1>/);
+    expect(html).toContain("data-board");
+    expect(html).toContain("Wholesale · Kumasi, Ashanti");
+    expect(html).toContain("Closed");
+    expect(html).toContain("0 offers");
+  });
+  it("a link board is marked data-board too and keeps its title out of headings", () => {
+    const link = renderToStaticMarkup(<Board kind="Retail" where="x" title="t" budget={null} offers={2} href="/r" />);
+    expect(link).toContain("data-board");
+    expect(link).not.toContain("<h1");
+  });
+});
+
+describe("ChoiceChip", () => {
+  it("is a real input inside its label, covering the 44px pill so taps land on it", () => {
+    const html = renderToStaticMarkup(<ChoiceChip type="radio" name="kind" value="RETAIL" label="Retail" defaultChecked />);
+    expect(html).toMatch(/^<label[^>]*min-h-11[^>]*rounded-pill/);
+    expect(html).toMatch(/<input[^>]*type="radio"[^>]*name="kind"/);
+    expect(html).toContain("absolute inset-0");
+    expect(html).toContain("Retail");
+  });
+  it("adds hidden words to the name without showing them", () => {
+    const html = renderToStaticMarkup(<ChoiceChip type="checkbox" name="bulk" value="c1" label="Furniture" srSuffix="wholesale" />);
+    expect(html).toContain('<span class="sr-only"> wholesale</span>');
   });
 });
 

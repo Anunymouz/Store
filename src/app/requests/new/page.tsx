@@ -1,16 +1,21 @@
 import { Suspense } from "react";
+import { gutter } from "@/components/AppShell";
 import { requireRole } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
 import { RequestForm } from "./request-form";
 
 export default function NewRequestPage({ searchParams }: PageProps<"/requests/new">) {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-6">
-      <h1 className="mb-1 text-3xl font-bold text-teal">Post a request</h1>
-      <p className="mb-6 text-muted">Say what you need. Sellers come to you.</p>
-      <Suspense fallback={null}>
-        <NewRequest searchParams={searchParams} />
-      </Suspense>
+    <main className={`${gutter} pb-10 pt-5 lg:pb-16 lg:pt-8`}>
+      <div className="mx-auto flex w-full max-w-[600px] flex-col gap-6">
+        <header className="flex flex-col gap-1.5">
+          <h1 className="font-display text-[30px] leading-tight tracking-[-0.03em] text-ink md:text-[38px]">Post a request</h1>
+          <p className="text-muted">Say what you need. Sellers come to you.</p>
+        </header>
+        <Suspense fallback={null}>
+          <NewRequest searchParams={searchParams} />
+        </Suspense>
+      </div>
     </main>
   );
 }

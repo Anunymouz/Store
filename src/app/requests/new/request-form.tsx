@@ -1,15 +1,22 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/Button";
-import { Field } from "@/components/Field";
-import { Select } from "@/components/Select";
-import { createRequestAction, type RequestFormState } from "./actions";
-import { MAX_PHOTOS_REQUEST } from "@/lib/config";
 import { PhotoInput } from "@/components/PhotoInput";
+import { StickyAction } from "@/components/StickyAction";
+import { Button } from "@/components/ui/Button";
+import { ChoiceChip } from "@/components/ui/ChoiceChip";
+import { Input } from "@/components/ui/Input";
+import { Notice } from "@/components/ui/Notice";
+import { Select } from "@/components/ui/Select";
+import { Textarea } from "@/components/ui/Textarea";
+import { MAX_PHOTOS_REQUEST } from "@/lib/config";
+import { createRequestAction, type RequestFormState } from "./actions";
 
 type Option = { id: string; name: string };
 type Region = Option & { towns: Option[] };
+
+/** Two fields side by side from tablet up; stacked on the phone so the form stays one column. */
+const pair = "grid gap-5 sm:grid-cols-2 sm:gap-4";
 
 export function RequestForm({
   categories,
@@ -47,21 +54,11 @@ export function RequestForm({
   }, [title]);
 
   const towns = regions.find((r) => r.id === regionId)?.towns ?? [];
-  const toggle = (value: string, label: string) => (
-    <label className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-teal/40 bg-white has-[:checked]:bg-teal has-[:checked]:text-white">
-      <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
-      {label}
-    </label>
-  );
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      {state.error ? (
-        <p role="alert" className="rounded-lg bg-white p-3 font-bold text-ink ring-2 ring-amber">
-          {state.error}
-        </p>
-      ) : null}
-      <Field
+    <form action={formAction} className="flex flex-col gap-5">
+      {state.error ? <Notice tone="alert">{state.error}</Notice> : null}
+      <Input
         label="What do you need?"
         id="title"
         name="title"
@@ -71,6 +68,7 @@ export function RequestForm({
         required
         minLength={3}
         maxLength={120}
+        className="text-lg"
       />
       <Select
         label="Category"
@@ -91,33 +89,50 @@ export function RequestForm({
         ))}
       </Select>
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 font-bold">Buying</legend>
-        <div className="flex gap-2">
-          {toggle("RETAIL", "Retail")}
-          {toggle("WHOLESALE", "Wholesale")}
+        <legend className="mb-1 text-sm font-bold">Buying</legend>
+        <div className="grid grid-cols-2 gap-1 rounded-pill bg-surface p-1">
+          {(
+            [
+              ["RETAIL", "Retail"],
+              ["WHOLESALE", "Wholesale"],
+            ] as const
+          ).map(([value, label]) => (
+            <ChoiceChip
+              key={value}
+              type="radio"
+              name="kind"
+              value={value}
+              label={label}
+              checked={kind === value}
+              onChange={() => setKind(value)}
+              look="segment"
+            />
+          ))}
         </div>
       </fieldset>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Quantity" id="quantity" name="quantity" type="number" inputMode="numeric" min={1} defaultValue={state.values?.quantity ?? 1} required />
-        <Field label="Budget (GH₵)" id="budget" name="budget" inputMode="decimal" defaultValue={state.values?.budget} placeholder="e.g. 3k" hint="Optional" />
+      <div className={pair}>
+        <Input label="Quantity" id="quantity" name="quantity" type="number" inputMode="numeric" min={1} defaultValue={state.values?.quantity ?? 1} required />
+        <Input label="Budget (GH₵)" id="budget" name="budget" inputMode="decimal" defaultValue={state.values?.budget} placeholder="e.g. 3k" hint="Optional" />
       </div>
-      <Select label="Region" id="regionId" name="regionId" value={regionId} onChange={(e) => setRegionId(e.target.value)} required>
-        <option value="">Choose a region</option>
-        {regions.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.name}
-          </option>
-        ))}
-      </Select>
-      <Select label="Town" id="townId" name="townId" key={regionId} defaultValue="">
-        <option value="">{regionId ? "Any town" : "Pick a region first"}</option>
-        {towns.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
-          </option>
-        ))}
-      </Select>
-      <div className="grid grid-cols-2 gap-3">
+      <div className={pair}>
+        <Select label="Region" id="regionId" name="regionId" value={regionId} onChange={(e) => setRegionId(e.target.value)} required>
+          <option value="">Choose a region</option>
+          {regions.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </Select>
+        <Select label="Town" id="townId" name="townId" key={regionId} defaultValue="">
+          <option value="">{regionId ? "Any town" : "Pick a region first"}</option>
+          {towns.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className={pair}>
         <Select label="Condition" id="condition" name="condition" defaultValue="ANY">
           <option value="ANY">New or used</option>
           <option value="NEW">New</option>
@@ -130,30 +145,19 @@ export function RequestForm({
           <option value="FLEXIBLE">Flexible</option>
         </Select>
       </div>
+      <Textarea label="More details" id="description" name="description" rows={3} defaultValue={state.values?.description} maxLength={2000} hint="Optional" />
       <div className="flex flex-col gap-1">
-        <label htmlFor="description" className="font-bold">
-          More details
-        </label>
-        <textarea
-          id="description"
-          name="description"
-          rows={3}
-          defaultValue={state.values?.description}
-          maxLength={2000}
-          className="rounded-lg border border-teal/40 bg-white px-3 py-2 text-ink"
-        />
-        <p className="text-sm text-muted">Optional</p>
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="photos" className="font-bold">
+        <label htmlFor="photos" className="text-sm font-bold">
           Photos
         </label>
         <PhotoInput max={MAX_PHOTOS_REQUEST} />
         <p className="text-sm text-muted">Up to {MAX_PHOTOS_REQUEST} photos, 5MB each. Optional.</p>
       </div>
-      <Button type="submit" disabled={pending}>
-        {pending ? "Posting…" : "Post request"}
-      </Button>
+      <StickyAction>
+        <Button type="submit" size="lg" disabled={pending} className="w-full">
+          {pending ? "Posting…" : "Post request"}
+        </Button>
+      </StickyAction>
     </form>
   );
 }
