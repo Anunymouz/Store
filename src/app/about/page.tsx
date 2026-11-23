@@ -31,7 +31,7 @@ export default function AboutPage() {
       <p>
         Every request is a lead for a seller, and it also tells us what people in Ghana are looking for. We want to turn
         that into honest demand data that traders can use to decide what to stock or import. We will always show what the
-        data is based on. Traders only see aggregated demand data (totals and trends), never your name or contact details.
+        data is based on. Activity on Needam is linked to your account, or to a random browser ID when you are signed out (see the <Link href="/privacy">privacy policy</Link>). Traders only see aggregated demand data (totals and trends), never your name or contact details.
       </p>
       <h2>Your privacy</h2>
       <p>
