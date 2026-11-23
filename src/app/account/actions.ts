@@ -15,8 +15,9 @@ export async function addPhoneAction(formData: FormData): Promise<void> {
 
 export async function signOutEverywhereAction(): Promise<void> {
   const user = await requireUser("/account");
-  await signOutEverywhere(user.id);
+  // Cookies first: a DB error must not leave the browser holding them.
   await clearSessionCookie();
   await clearDeviceCookie();
+  await signOutEverywhere(user.id);
   redirect("/");
 }

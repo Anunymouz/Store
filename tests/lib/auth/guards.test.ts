@@ -55,6 +55,10 @@ describe("authRedirectUrl", () => {
     expect(authRedirectUrl("signin", null)).toBe("/?auth=signin");
     expect(authRedirectUrl("role", "/login?next=/")).toBe("/?auth=role");
   });
+  it.each(["/.//evil.com", "/a/..//evil.com", "/inbox/..//evil.com"])("never yields a protocol-relative target for %s", (v) => {
+    expect(safeNext(v)).toBeNull();
+    expect(authRedirectUrl("signin", v)).toBe("/?auth=signin");
+  });
   it("preserves and encodes a query string", () => {
     expect(authRedirectUrl("signin", "/listings?q=sofa&page=2")).toBe(
       "/listings?auth=signin&next=%2Flistings%3Fq%3Dsofa%26page%3D2",

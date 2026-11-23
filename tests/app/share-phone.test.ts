@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { addMyPhone } from "@/lib/auth/account";
 import { shareMyPhone } from "@/lib/chat/service";
 import { prisma } from "@/lib/db";
 import { resetDb } from "../helpers/db";
@@ -83,5 +84,25 @@ describe("shareMyPhone", () => {
     expect(await shareMyPhone(c.id, stranger.id, "0241234567")).toEqual({ ok: false, code: "forbidden" });
     expect((await prisma.user.findUniqueOrThrow({ where: { id: stranger.id } })).phone).toBeNull();
     expect(await shareMyPhone("nope", stranger.id, "0241234567")).toEqual({ ok: false, code: "forbidden" });
+  });
+});
+
+describe("addMyPhone", () => {
+  beforeEach(resetDb);
+
+  it("rejects an invalid number", async () => {
+    const u = await prisma.user.create({ data: { email: "a@example.com" } });
+    expect(await addMyPhone(u.id, "12345")).toBe("invalid_phone");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: u.id } })).phone).toBeNull();
+  });
+  it("reports phone_taken when another user has it", async () => {
+    await prisma.user.create({ data: { email: "x@example.com", phone: "+233241234567" } });
+    const u = await prisma.user.create({ data: { email: "a@example.com" } });
+    expect(await addMyPhone(u.id, "024 123 4567")).toBe("phone_taken");
+  });
+  it("stores a valid number as +233", async () => {
+    const u = await prisma.user.create({ data: { email: "a@example.com" } });
+    expect(await addMyPhone(u.id, "0551234567")).toBe("ok");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: u.id } })).phone).toBe("+233551234567");
   });
 });

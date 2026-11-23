@@ -9,7 +9,9 @@ import { currentUser } from "@/lib/auth/session";
 export function authRedirectUrl(kind: "signin" | "role", next: string | null): string {
   const safe = safeNext(next);
   if (!safe) return `/?auth=${kind}`;
-  const path = new URL(safe, "http://x").pathname;
+  // Take the path from the raw string: URL normalisation would collapse dot-segments (e.g. "/a/..//x").
+  const path = safe.split(/[?#]/, 1)[0];
+  if (path.startsWith("//")) return `/?auth=${kind}`;
   return `${path}?auth=${kind}&next=${encodeURIComponent(safe)}`;
 }
 
@@ -52,6 +54,10 @@ export function safeNext(value: unknown): string | null {
     return null;
   }
   if (url.origin !== "http://x") return null;
+  // Dot-segments can collapse to a protocol-relative path ("/.//evil.com" -> "//evil.com").
+  if (url.pathname.startsWith("//")) return null;
+  const rawPath = value.split(/[?#]/, 1)[0];
+  if (/\/\.\.?(\/|$)/.test(rawPath)) return null;
   if (url.pathname === "/login" || url.pathname.startsWith("/login/")) return null;
   return value;
 }
