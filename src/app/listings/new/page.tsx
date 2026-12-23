@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { gutter } from "@/components/AppShell";
 import { requireSeller } from "@/lib/auth/guards";
-import { prisma } from "@/lib/db";
 import { ListingForm } from "./listing-form";
+import { listingFormOptions } from "./options";
 
 export default function NewListingPage() {
   return (
@@ -22,12 +22,5 @@ export default function NewListingPage() {
 
 async function NewListing() {
   await requireSeller("/listings/new");
-  const [categories, regions] = await Promise.all([
-    prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
-    prisma.region.findMany({
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, towns: { orderBy: { name: "asc" }, select: { id: true, name: true } } },
-    }),
-  ]);
-  return <ListingForm categories={categories} regions={regions} />;
+  return <ListingForm {...await listingFormOptions()} />;
 }

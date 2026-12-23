@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import {
-  createListing, getListing, searchListings, setListingStatus, updateListing,
+  createListing, getListing, getListingForEdit, searchListings, setListingStatus, updateListing,
 } from "@/lib/listings/service";
 import { resetDb } from "../../helpers/db";
 
@@ -76,6 +76,35 @@ describe("updateListing / setListingStatus", () => {
     const r = await searchListings({ q: "wardrobe" }, actor);
     expect(r.items.map((i) => i.id)).toEqual([l.id]);
     expect((await searchListings({ q: "sofa" }, actor)).items).toHaveLength(1); // description still says sofa
+  });
+  it("clears the old town when the region changes without a new town", async () => {
+    const town = await prisma.town.findFirstOrThrow({ where: { regionId } });
+    const l = await createListing(sellerId, { ...base(), townId: town.id });
+    expect(await updateListing(l.id, sellerId, { regionId: region2Id })).toMatchObject({ regionId: region2Id, townId: null });
+  });
+  it("clears the town within the same region when townId is null, and keeps it when absent", async () => {
+    const town = await prisma.town.findFirstOrThrow({ where: { regionId } });
+    const l = await createListing(sellerId, { ...base(), townId: town.id });
+    expect((await updateListing(l.id, sellerId, { title: "Same town sofa" })).townId).toBe(town.id);
+    expect((await updateListing(l.id, sellerId, { regionId, townId: null })).townId).toBeNull();
+  });
+});
+
+describe("getListingForEdit", () => {
+  it("returns the owner's stored fields and photos", async () => {
+    const img = await prisma.image.create({ data: { ownerId: sellerId, path: "a.png", mime: "image/png", bytes: 1 } });
+    const l = await createListing(sellerId, { ...base(), photoIds: [img.id] });
+    expect(await getListingForEdit(l.id, sellerId)).toEqual({
+      id: l.id, title: "Grey 3-seater Sofa", description: "Comfortable fabric sofa", categoryId, pricePesewas: 150000,
+      condition: "USED", regionId, townId: null, photos: [{ id: img.id, url: "/uploads/a.png" }],
+    });
+  });
+  it("refuses other sellers, missing and removed listings", async () => {
+    const l = await createListing(sellerId, base());
+    expect(await err(getListingForEdit(l.id, otherId))).toBe("forbidden");
+    expect(await err(getListingForEdit("nope", sellerId))).toBe("not_found");
+    await setListingStatus(l.id, sellerId, "REMOVED");
+    expect(await err(getListingForEdit(l.id, sellerId))).toBe("invalid_state");
   });
 });
 

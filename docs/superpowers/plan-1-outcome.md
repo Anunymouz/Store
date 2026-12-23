@@ -26,7 +26,7 @@ Built via subagent-driven development: 15 tasks, each reviewed; whole-branch fin
 - Explicit sharp `limitInputPixels` (e.g. 40MP).
 
 ### First product follow-ups
-- Listing edit page (`/listings/[id]/edit` reusing ListingForm) and a confirm step on Remove.
+- ~~Listing edit page (`/listings/[id]/edit` reusing ListingForm) and a confirm step on Remove.~~ Done 2026-12-23.
 - "My requests" link for sellers/importers (account page + desktop header).
 - Inbox badge counts only messages; offers/requests notifications cleared when their page is viewed.
 - `/listings` "Can't find it? Post a request" banner when ≤2 results, with title prefill.

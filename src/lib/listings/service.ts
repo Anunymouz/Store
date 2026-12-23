@@ -24,7 +24,8 @@ const createSchema = fields.extend({
   description: fields.shape.description.default(""),
   photoIds: fields.shape.photoIds.default([]),
 });
-const updateSchema = fields.partial();
+// On update, `townId: null` clears the town; leaving it out keeps it.
+const updateSchema = fields.extend({ townId: fields.shape.townId.nullable() }).partial();
 
 export type ListingCard = {
   id: string;
@@ -49,7 +50,7 @@ export type Actor = { actorKey: string; userAgent: string | null };
 
 async function assertRefs(
   sellerId: string,
-  v: { categoryId?: string; regionId?: string; townId?: string; photoIds?: string[] },
+  v: { categoryId?: string; regionId?: string; townId?: string | null; photoIds?: string[] },
   current?: { regionId: string; townId: string | null },
 ) {
   const [category, region, photos] = await Promise.all([
@@ -61,7 +62,7 @@ async function assertRefs(
   if (!region) throw new Error("invalid_region");
   if (v.photoIds && photos !== v.photoIds.length) throw new Error("invalid_photos");
   const regionId = v.regionId ?? current?.regionId;
-  const townId = v.townId ?? current?.townId ?? undefined;
+  const townId = v.townId === undefined ? current?.townId : v.townId;
   if (townId) {
     const town = await prisma.town.findUnique({ where: { id: townId }, select: { regionId: true } });
     if (!town || town.regionId !== regionId) throw new Error("invalid_town");
@@ -87,18 +88,32 @@ async function ownedListing(id: string, sellerId: string) {
   return l;
 }
 
+/** What the edit form starts from. Throws the same codes as updateListing for a listing the seller can't edit. */
+export async function getListingForEdit(id: string, sellerId: string) {
+  const { status } = await ownedListing(id, sellerId);
+  if (status === "REMOVED") throw new Error("invalid_state");
+  const { photos, ...l } = await prisma.listing.findUniqueOrThrow({
+    where: { id },
+    select: {
+      id: true, title: true, description: true, categoryId: true, pricePesewas: true, condition: true, regionId: true, townId: true,
+      photos: { select: { id: true, path: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+    },
+  });
+  const store = new LocalImageStore();
+  return { ...l, photos: photos.map((p) => ({ id: p.id, url: store.url(p.path) })) };
+}
+
 export async function updateListing(id: string, sellerId: string, input: unknown): Promise<Listing> {
   const current = await ownedListing(id, sellerId);
   if (current.status === "REMOVED") throw new Error("invalid_state");
   const { photoIds, ...v } = updateSchema.parse(input);
-  await assertRefs(sellerId, { ...v, photoIds }, current);
   // Changing the region without a town clears a town from the old region.
-  const clearTown = v.regionId !== undefined && v.regionId !== current.regionId && v.townId === undefined;
+  if (v.regionId !== undefined && v.regionId !== current.regionId && v.townId === undefined) v.townId = null;
+  await assertRefs(sellerId, { ...v, photoIds }, current);
   return prisma.listing.update({
     where: { id },
     data: {
       ...v,
-      ...(clearTown ? { townId: null } : {}),
       ...(photoIds ? { photos: { set: photoIds.map((pid) => ({ id: pid })) } } : {}),
     },
   });
