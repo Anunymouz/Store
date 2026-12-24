@@ -44,7 +44,7 @@ Mockups (canvas row A): laptop home, create-account card, email-code card.
 
 ### 3.1 Who sees "What buyers need" (founder decision)
 - The home page's **"What buyers need"** rail (request boards) is shown **only to signed-in sellers and importers** (users whose roles include SELLER or IMPORTER).
-- Signed-out visitors and buyers see only products plus the "Post a request" prompts: on laptop the listing grid widens to 5 columns and the amber "Can't find it? Say what you need." panel becomes a banner above the grid; on phone the boards are omitted.
+- Signed-out visitors and buyers see only products plus the "Post a request" prompts: on laptop the listing grid widens to 5 columns and the amber "Can't find it? Say what you need." panel becomes a banner above the grid; on phone the boards are omitted. (Updated 24 December 2026, founder-approved: on arrival the banner is replaced by the "Say what you need" sign above the grid; after a search or filter the banner follows the results.)
 - A request's own page (`/requests/[id]`) stays public, because buyers share it on WhatsApp to reach sellers.
 
 ### 3.2 Footer (founder request)

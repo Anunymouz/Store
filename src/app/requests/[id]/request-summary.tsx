@@ -2,6 +2,7 @@ import { Share2 } from "lucide-react";
 import { Board } from "@/components/ui/Board";
 import { buttonClass } from "@/components/ui/Button";
 import { CONDITION_LABEL, NEEDED_BY_LABEL, formatBudget } from "@/lib/requests/format";
+import { whatsappShareHref } from "@/lib/requests/links";
 import type { PublicRequestView } from "@/lib/requests/service";
 
 const STATUS_LABEL = { OPEN: undefined, FULFILLED: "Fulfilled", EXPIRED: "Expired", CLOSED: "Closed" } as const;
@@ -10,9 +11,17 @@ const STATUS_LABEL = { OPEN: undefined, FULFILLED: "Fulfilled", EXPIRED: "Expire
  * Public, shareable view of a request: the board as the hero, then the facts, photos and the WhatsApp share.
  * Takes only the public view, never buyer identity beyond the first name.
  */
-export function RequestSummary({ request: r, shareUrl }: { request: PublicRequestView; shareUrl: string }) {
+export function RequestSummary({
+  request: r,
+  shareUrl,
+  hideShare = false,
+}: {
+  request: PublicRequestView;
+  shareUrl: string;
+  /** The "Your sign is up" panel already offers the share. */
+  hideShare?: boolean;
+}) {
   const place = [r.town?.name, r.region.name].filter(Boolean).join(", ");
-  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${r.title} ${shareUrl}`)}`;
   const facts: [string, string][] = [
     ["Quantity", String(r.quantity)],
     ["Condition", CONDITION_LABEL[r.condition]],
@@ -51,10 +60,17 @@ export function RequestSummary({ request: r, shareUrl }: { request: PublicReques
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">Posted by {r.buyerFirstName}</p>
-          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "md", "w-full no-underline sm:w-auto")}>
-            <Share2 size={18} aria-hidden="true" />
-            Share on WhatsApp
-          </a>
+          {hideShare ? null : (
+            <a
+              href={whatsappShareHref(r.title, shareUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClass("outline", "md", "w-full no-underline sm:w-auto")}
+            >
+              <Share2 size={18} aria-hidden="true" />
+              Share on WhatsApp
+            </a>
+          )}
         </div>
       </div>
     </article>

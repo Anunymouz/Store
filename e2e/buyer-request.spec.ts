@@ -48,21 +48,81 @@ test.describe("phone", () => {
     await expect(page).toHaveURL(/\/requests\/new\?auth=signin&next=%2Frequests%2Fnew$/);
   });
 
-  test("searching for nothing shows the banner pre-filling the title", async ({ page }) => {
+  test("a search that finds nothing becomes a started request", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Search Needam" }).click();
     const sheet = page.getByRole("dialog", { name: "Search Needam" });
     await sheet.getByLabel("What").fill("zzzz");
     await sheet.getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL(/q=zzzz/);
-    const link = page.getByRole("link", { name: "Post a request" }).first();
-    await expect(link).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Nobody has listed that yet. Ask for it." })).toBeVisible();
+    const link = page.getByRole("link", { name: "Put up this sign" });
     await expect(link).toHaveAttribute("href", "/requests/new?title=zzzz");
+    await page.getByRole("button", { name: "GH₵500" }).click();
+    await expect(page.getByText("Up to GH₵500")).toBeVisible();
+    await expect(link).toHaveAttribute("href", "/requests/new?title=zzzz&budget=500");
     await link.click();
     // Signed out: the card opens on the form's page; after sign-up the action continues with the title kept.
     await signUp(page, { role: "BUYER", name: "Zed Buyer", open: false });
-    await expect(page).toHaveURL(/\/requests\/new\?title=zzzz$/);
+    await expect(page).toHaveURL(/\/requests\/new\?title=zzzz&budget=500$/);
     await expect(page.getByLabel("What do you need?")).toHaveValue("zzzz");
+    await expect(page.getByLabel("Budget (GH₵)")).toHaveValue("500");
+  });
+
+  test("a filtered search with no results carries its region and budget, and offers the search without filters", async ({ page }) => {
+    for (const base of ["/", "/listings"]) {
+      await page.goto(`${base}?q=zzzz&region=volta&max=750`);
+      await expect(page.getByRole("heading", { level: 1, name: "Nothing matches that yet. Ask for it." })).toBeVisible();
+      await expect(page.getByText("Wanted · Volta")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Put up this sign" })).toHaveAttribute("href", "/requests/new?title=zzzz&budget=750&region=volta");
+      await expect(page.getByRole("link", { name: "Search without filters" })).toHaveAttribute("href", `${base}?q=zzzz`);
+    }
+  });
+
+  test("the sign builds as the form is filled; a rejected form keeps every answer", async ({ page }) => {
+    await page.goto("/requests/new?title=Blue+kettle&budget=junk&region=volta");
+    await signUp(page, { role: "BUYER", name: "Akua Buyer", open: false });
+    await expect(page).toHaveURL(/\/requests\/new\?title=Blue%20kettle&region=volta$/); // the unreadable budget is dropped
+    const sign = page.getByRole("region", { name: "Your sign so far" });
+    await expect(sign.getByText("Blue kettle")).toBeVisible();
+    await expect(sign.getByText("Retail · Volta")).toBeVisible();
+    await expect(sign.getByText("No budget given")).toBeVisible();
+    await page.getByLabel("Town").selectOption({ label: "Ho" });
+    await page.getByRole("radio", { name: "This week" }).check();
+    await page.getByRole("radio", { name: "Used", exact: true }).check();
+    await page.getByRole("button", { name: "GH₵1,000" }).click();
+    await expect(page.getByLabel("Budget (GH₵)")).toHaveValue("1000");
+    await expect(sign.getByText("Up to GH₵1,000")).toBeVisible();
+    await expect(sign.getByText("Retail · Ho, Volta")).toBeVisible();
+    await expect(sign.getByText("This week")).toBeVisible();
+
+    await page.getByLabel("Category").selectOption({ label: "Other" });
+    await page.getByLabel("Budget (GH₵)").fill("lots");
+    await page.getByRole("button", { name: "Put up my sign" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "We couldn't read that budget" })).toBeInViewport();
+    await expect(page.getByLabel("Category").locator("option:checked")).toHaveText("Other");
+    await expect(page.getByLabel("Region").locator("option:checked")).toHaveText("Volta");
+    await expect(page.getByLabel("Town").locator("option:checked")).toHaveText("Ho");
+    await expect(page.getByRole("radio", { name: "This week" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Used", exact: true })).toBeChecked();
+
+    // A bad value in the folded section opens it.
+    await page.getByLabel("Budget (GH₵)").fill("80");
+    await page.getByText("Add photos, quantity or details").click();
+    await page.getByLabel("Quantity").fill("0");
+    await page.getByText("Add photos, quantity or details").click();
+    await expect(page.getByLabel("Quantity")).toBeHidden();
+    await page.getByRole("button", { name: "Put up my sign" }).click();
+    await expect(page.getByLabel("Quantity")).toBeVisible();
+    await page.getByLabel("Quantity").fill("2");
+    await page.getByRole("button", { name: "Put up my sign" }).click();
+    await expect(page.getByRole("heading", { name: "Your sign is up" })).toBeVisible();
+    const saved = await db.request.findUniqueOrThrow({
+      where: { id: new URL(page.url()).pathname.split("/").pop()! },
+      include: { town: true, region: true },
+    });
+    expect(saved).toMatchObject({ title: "Blue kettle", quantity: 2, budgetMaxPesewas: 8_000, neededBy: "THIS_WEEK", condition: "USED", kind: "RETAIL" });
+    expect([saved.town?.name, saved.region.name]).toEqual(["Ho", "Volta"]);
   });
 
   test("buyer posts a request; public page shows budget and hides identity", async ({ page, request }) => {
@@ -72,12 +132,13 @@ test.describe("phone", () => {
     await expect(page.getByLabel("Category")).toHaveValue(/.+/); // auto-suggested
     await expect(page.getByLabel("Category").locator("option:checked")).toHaveText("Furniture");
     await page.getByLabel("Budget (GH₵)").fill("3k");
-    await page.getByLabel("Region").selectOption({ label: "Ashanti" });
-    await page.getByLabel("Town").selectOption({ label: "Kumasi" });
-    await page.getByRole("button", { name: "Post request" }).click();
+    await page.getByRole("radio", { name: "Kumasi" }).check();
+    await page.getByRole("button", { name: "Put up my sign" }).click();
 
     await expect(page).toHaveURL(/\/requests\/[^/]+$/);
+    await expect(page.getByRole("heading", { name: "Your sign is up" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "3 seater sofa" })).toBeVisible();
+    await expect(page.getByText("Retail · Kumasi, Ashanti")).toBeVisible();
     await expect(page.getByText("GH₵3,000").first()).toBeVisible();
     await expect(page.getByText("0 offers").first()).toBeVisible();
     // Owner controls are shown to the buyer.
@@ -96,6 +157,7 @@ test.describe("phone", () => {
     expect(html).toContain('property="og:title"');
     for (const needle of [phone, phone.slice(1), user.phone!, user.id, email]) expect(html).not.toContain(needle);
     expect(html).not.toContain("Mark fulfilled");
+    expect(html).not.toContain("Your sign is up");
 
     // Close it.
     await page.getByRole("button", { name: "Close" }).click();

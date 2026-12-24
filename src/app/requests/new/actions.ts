@@ -82,5 +82,5 @@ export async function createRequestAction(_prev: RequestFormState, formData: For
     }
     throw e;
   }
-  redirect(`/requests/${id}`);
+  redirect(`/requests/${id}?posted=1`);
 }

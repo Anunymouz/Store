@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowsMark } from "@/components/ArrowsMark";
 
 const SEEN_KEY = "nd_seen_splash";
 const SESSION_KEY = "nd_splash_session";
@@ -32,8 +33,6 @@ function shouldPlay(): boolean {
     return false;
   }
 }
-
-const stroke = { fill: "none", stroke: "#FFFFFF", strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 /** Full-window teal overlay shown on the first visit (or an installed-app launch). The page renders underneath. */
 export function Splash() {
@@ -93,16 +92,7 @@ export function Splash() {
       <div className="flex flex-col items-center gap-3 lg:gap-5">
         <div className="relative">
           <span className="splash-ring absolute inset-0 rounded-full border-4 border-amber" aria-hidden="true" />
-          <svg viewBox="0 0 64 64" className="relative h-28 w-28 lg:h-[168px] lg:w-[168px]" aria-hidden="true">
-            <polyline className="splash-arrow splash-arrow-top" points="24,4 32,12 40,4" {...stroke} />
-            <polyline className="splash-arrow splash-arrow-right" points="60,24 52,32 60,40" {...stroke} />
-            <polyline className="splash-arrow splash-arrow-bottom" points="24,60 32,52 40,60" {...stroke} />
-            <polyline className="splash-arrow splash-arrow-left" points="4,24 12,32 4,40" {...stroke} />
-            <g className="splash-bag">
-              <path d="M27.5 29.5v-2.5a4.5 4.5 0 0 1 9 0v2.5" fill="none" stroke="#FFB020" strokeWidth={3} strokeLinecap="round" />
-              <rect x="23" y="29" width="18" height="14" rx="3" fill="#FFB020" />
-            </g>
-          </svg>
+          <ArrowsMark tone="white" className="relative h-28 w-28 lg:h-[168px] lg:w-[168px]" />
         </div>
         <p className="splash-word text-5xl font-bold tracking-tight lg:text-7xl">needam</p>
         <p className="splash-tagline text-center text-base lg:text-xl lg:whitespace-nowrap">

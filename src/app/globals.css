@@ -133,6 +133,22 @@ html:has(.auth-card[open]) { overflow: hidden; }
   [hidden]:has(> .auth-scrim) { display: contents !important; }
 }
 
-/* Category tabs belong to the browse pages only (src/components/CategoryTabs.tsx). */
-.category-tabs { display: none; }
-body:has(main[data-browse]) .category-tabs { display: block; }
+/* Home's example offers slide in from both sides onto the sign, once. Shown at rest without motion, and held
+   back while the first-visit splash covers the page. */
+@keyframes offer-in { from { opacity: 0; transform: translateX(var(--from, 32px)); } to { opacity: 1; transform: none; } }
+.offer-slip { animation: offer-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.offer-slip:nth-child(1) { animation-delay: 0.45s; }
+.offer-slip:nth-child(2) { animation-delay: 0.95s; --from: -32px; }
+.offer-slip:nth-child(3) { animation-delay: 1.45s; }
+body:has([data-testid="splash"]) .offer-slip { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .offer-slip { animation: none; } }
+
+/* One amber action per screen: a page that shows its own request button quiets the ones in the shell. */
+body:has([data-request-cta]) [data-request-nav] { background: var(--color-board-sub); box-shadow: none; }
+
+/* Task pages (<main data-focus>): no search row, and on phones no bottom bar or footer around the form. */
+body:has(main[data-focus]) [data-shell-search] { display: none; }
+@media (max-width: 1023.98px) {
+  body:has(main[data-focus]) { --bottom-nav-h: 0px; }
+  body:has(main[data-focus]) :is([data-shell-nav], [data-shell-footer]) { display: none; }
+}

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/Button";
+import { newRequestHref } from "@/lib/requests/links";
 
 /**
- * The amber-tint "Can't find it? Say what you need." prompt (spec §3.1). `banner` spans the page above the
- * listing grid (visitors and buyers); `panel` sits at the foot of the sellers' "What buyers need" rail.
+ * The amber-tint "Can't find it? Say what you need." prompt (spec §3.1). `banner` follows the results
+ * of a search or category (visitors and buyers); `panel` sits at the foot of the sellers' "What buyers need" rail.
  * A search query pre-fills the request title.
  */
 export function RequestBanner({ title, variant = "banner" }: { title?: string; variant?: "banner" | "panel" }) {
-  const href = title ? `/requests/new?title=${encodeURIComponent(title)}` : "/requests/new";
+  const href = newRequestHref({ title });
   const wide = variant === "banner";
   return (
     <section

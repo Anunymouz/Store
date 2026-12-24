@@ -16,6 +16,7 @@ import { getPublicRequest } from "@/lib/requests/service";
 import { buildRequestMetadata } from "./metadata";
 import { OfferForm } from "./offer-form";
 import { OwnerPanel } from "./owner-panel";
+import { PostedPanel } from "./posted-panel";
 import { RequestSummary } from "./request-summary";
 
 const ERRORS: Record<string, string> = {
@@ -83,11 +84,15 @@ async function RequestContent({
   const isOpen = request.status === "OPEN";
   const offerNotice = sp.offer === "sent" ? "Offer sent. The buyer has been notified." : sp.offer === "updated" ? "Offer updated." : undefined;
   const error = lookup(ERRORS, sp.error);
+  const shareUrl = `${await baseUrl()}/requests/${id}`;
+  // Straight after posting (the form redirects here with ?posted=1), until the first offer comes in.
+  const justPosted = isOwner && isOpen && sp.posted === "1" && offers.length === 0;
 
   return (
     <div className="flex flex-col gap-10">
       {error ? <Notice tone="alert">{error}</Notice> : null}
-      <RequestSummary request={request} shareUrl={`${await baseUrl()}/requests/${id}`} />
+      {justPosted ? <PostedPanel title={request.title} shareUrl={shareUrl} /> : null}
+      <RequestSummary request={request} shareUrl={shareUrl} hideShare={justPosted} />
       {isOwner ? <OwnerPanel request={request} offers={offers} /> : null}
       {!user && isOpen ? (
         <section className="flex flex-col items-start gap-3 rounded-card bg-amber-tint p-5 md:flex-row md:items-center md:justify-between">

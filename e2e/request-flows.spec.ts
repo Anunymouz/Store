@@ -43,11 +43,12 @@ async function buyerWithOffer(page: Page) {
 test.describe("phone 390", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("request form: one column, Retail/Wholesale radios, sticky Post request above the bottom bar", async ({ page }) => {
+  test("request form: one column, Retail/Wholesale radios, sticky button, no shell around the task", async ({ page }) => {
     await page.goto("/requests/new");
     await signUp(page, { role: "BUYER", name: "Efua Buyer", open: false });
     await expect(page).toHaveURL(/\/requests\/new$/);
 
+    await page.getByText("Add photos, quantity or details").click();
     const retail = page.getByRole("radio", { name: "Retail" });
     const wholesale = page.getByRole("radio", { name: "Wholesale" });
     await expect(retail).toBeChecked();
@@ -60,14 +61,14 @@ test.describe("phone 390", () => {
     // A single column on the phone.
     const x = async (label: string) => (await page.getByLabel(label, { exact: true }).boundingBox())!.x;
     expect(await x("Budget (GH₵)")).toBe(await x("Quantity"));
-    expect(await x("Needed by")).toBe(await x("Condition"));
+    expect(await x("Category")).toBe(await x("What do you need?"));
 
-    // The primary button stays on screen, above the bottom bar and its raised Request button.
-    const post = page.getByRole("button", { name: "Post request" });
-    await expect(post).toBeInViewport();
-    const raised = (await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Request/ }).boundingBox())!;
-    const box = (await post.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(raised.y);
+    // The primary button stays on screen; the search, bottom bar and footer step aside, leaving a way out.
+    await expect(page.getByRole("button", { name: "Put up my sign" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+    await expect(page.getByRole("contentinfo")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Search Needam" })).toBeHidden();
+    await expect(page.getByRole("link", { name: "Leave without posting" })).toHaveAttribute("href", "/");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 
@@ -107,7 +108,8 @@ test.describe("phone 390", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Buyer requests for you" })).toBeVisible();
     await expect(page.getByText("Offers left today: 5")).toBeVisible();
     const board = page.getByRole("link", { name: new RegExp(title) });
-    expect(await boardBg(board)).toBe(TEAL);
+    await page.mouse.move(0, 0); // the last click may have left the pointer on the board, which darkens on hover
+    await expect.poll(() => boardBg(board)).toBe(TEAL);
     await expect(page.getByRole("navigation", { name: "Seller" }).getByRole("link", { name: "Buyer requests" })).toHaveAttribute("aria-current", "page");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
@@ -141,8 +143,8 @@ test.describe("laptop 1440", () => {
     expect(await style(price, "fontSize")).toBe("24px");
 
     await page.goto("/requests/new");
-    await expect(page.getByRole("radio", { name: "Retail" })).toBeChecked();
-    const bar = page.getByRole("button", { name: "Post request" }).locator("xpath=..");
+    await expect(page.getByRole("radio", { name: "Flexible" })).toBeChecked();
+    const bar = page.getByRole("button", { name: "Put up my sign" }).locator("xpath=..");
     expect(await style(bar, "position")).toBe("static");
   });
 });

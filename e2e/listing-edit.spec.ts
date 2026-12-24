@@ -80,7 +80,10 @@ test.describe("editing a listing", () => {
     // Twice: the second failure resets the form from the first one's values.
     for (const bad of ["lots", "plenty"]) {
       await page.getByLabel("Price (GH₵)").fill(bad);
+      // Wait for this save's own answer: the previous round's message is still on screen until it comes.
+      const answered = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/edit")).then((r) => r.finished());
       await page.getByRole("button", { name: "Save changes" }).click();
+      await answered;
       await expect(page.locator("main").getByRole("alert")).toContainText("We couldn't read that price");
       await expect(page.getByLabel("Price (GH₵)")).toHaveValue(bad);
       expect(await chosen(page, "Category")).toBe("Vehicles");

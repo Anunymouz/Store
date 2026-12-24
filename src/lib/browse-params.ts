@@ -55,6 +55,11 @@ export function parseBrowseParams(sp: RawParams): BrowseParams {
   };
 }
 
+/** True when the visitor is just browsing: no search, category, filter or later page in force. */
+export function isPlainBrowse(p: BrowseParams): boolean {
+  return browseHref("/", p) === "/";
+}
+
 /** Builds a browse URL (`/` or `/listings`) from params, overriding some; defaults are omitted. */
 export function browseHref(
   base: "/" | "/listings",

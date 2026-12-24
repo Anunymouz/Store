@@ -164,7 +164,7 @@ A white, cool-neutral ground with two binding brand colours used sparingly: teal
 
 ### Secondary
 - **Request Amber** (amber): the Post a request / Request button, unread "New" pills and unread notification icons. Never body text on white.
-- **Amber Tint** (amber-tint): the "Can't find it? Say what you need." banner, warning notices, the phone-share prompt, unread rows.
+- **Amber Tint** (amber-tint): home's "Say what you need" opening, the "Your sign is up" panel, the "Can't find it? Say what you need." banner, warning notices, the phone-share prompt, unread rows.
 
 ### Tertiary
 - **Board Kind Gold** (board-kind): the kind · place line on a teal board (AA on teal).
@@ -179,7 +179,7 @@ A white, cool-neutral ground with two binding brand colours used sparingly: teal
 - **Field Edge** (field): input and chip boundaries (3.3:1, WCAG 1.4.11).
 
 ### Named Rules
-**The One Loud Thing Rule.** Amber marks the next action or something new. If two amber elements compete on a screen, one of them is wrong.
+**The One Loud Thing Rule.** Amber marks the next action or something new. If two amber elements compete on a screen, one of them is wrong. A page that shows its own amber request button marks it with `data-request-cta`, and the Request buttons in the header and bottom bar turn board mist.
 
 **The Brand Pair Rule.** Teal and amber are binding (#0B7A6F, #FFB020) and the logo is never redrawn or recoloured.
 
@@ -191,7 +191,7 @@ A white, cool-neutral ground with two binding brand colours used sparingly: teal
 **Character:** A chunky, slightly quirky grotesque that reads like sign lettering, paired with a friendly, open UI sans that stays legible on cheap screens in bright light.
 
 ### Hierarchy
-- **Display** (800, 30px phone / 44px laptop, 1.08): the request title on its own board, the page's h1.
+- **Display** (800, 30px phone / 44px laptop, 1.08): the request title on its own board, the page's h1. Home's opening line is the one larger size: 33px / 44px / 56px at 1.04.
 - **Headline** (800, 30px / 38px, 1.15, -0.03em): page titles (Inbox, Account, My requests).
 - **Title** (800, 20–22px): section titles, board titles on tiles (21px), the profile name.
 - **Price** (800, 24px laptop cards / 21px phone cards / 36px detail page, tabular figures, ink): every GH₵ amount on a card.
@@ -208,6 +208,8 @@ A white, cool-neutral ground with two binding brand colours used sparingly: teal
 One shared gutter lines every page up with the header: 16px on phones, 32px from 768px, 80px from 1024px, inside a 1440px maximum. Reading pages (inbox, notifications, account, conversation) cap their column at 640–768px and sit left-aligned under the logo. Browse grids run 2 columns on phones up to 5 on laptops.
 
 Below 1024px a fixed bottom bar (57px plus the safe-area inset, the `--bottom-nav-h` variable) holds Home, My requests, the raised amber Request button, Inbox and Account; form actions and the chat composer stick on top of it. From 1024px the bar hides and the header shows Sell, Inbox, Account and Post a request. The What · Where · Budget search sits on its own row under the header (max 860px); on phones it is one pill that opens a sheet.
+
+Task pages (`<main data-focus>`, today the request form) drop the search row everywhere, and the bottom bar and footer on phones, and offer a close button instead.
 
 Rhythm: 20px between blocks in a column, 32px between sections, tighter (4–12px) inside a group.
 
@@ -267,7 +269,10 @@ Rows divided by line rules, not boxed cards. Inbox rows lead with an initials av
 Mine: teal with white text, right-aligned. Theirs: surface with ink text, left-aligned. Each carries a short Accra-time stamp. The composer is a pill-round textarea with a teal Send button, sticky above the bottom bar on phones.
 
 ### Request Board (signature)
-Teal card (14px radius, 6px padding) holding a 1.5px white-38% frame at 10px radius; inside, the board-kind gold kind · place line, the white Bricolage title, and the budget and offer count. On a tile it lifts 2px on hover; on the request's own page it is the h1 hero. A board never shows the buyer's phone or name.
+Teal card (14px radius, 6px padding) holding a 1.5px white-38% frame at 10px radius; inside, the board-kind gold kind · place line, the white Bricolage title, and the budget and offer count. On a tile it lifts 2px on hover; on the request's own page it is the h1 hero. A board never shows the buyer's phone or name. The preview size (27px / 32px title, no link, no heading) is a sign that is not up yet: beside the request form, in home's opening and when a search finds nothing. Example boards and offers always sit with the words "Example offers", and never under words the visitor typed.
+
+### Motion
+One idea, from the logo: things arrive at the sign. Home's example offers slide in from both sides, and the mark's arrows come in after posting. Everything is at rest without motion under `prefers-reduced-motion`.
 
 ### Notices
 Amber-tint with an amber border and alert icon for problems (announced at once); board-mist with a check icon for things that worked (announced politely). A standing fact keeps the amber look but is announced politely.

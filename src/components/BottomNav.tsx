@@ -18,6 +18,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
+      data-shell-nav
       className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] items-end border-t border-line bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <NavLink href="/" className={item}>
@@ -30,6 +31,7 @@ export function BottomNav() {
       </NavLink>
       <Link
         href="/requests/new"
+        data-request-nav
         className="font-display -mt-6 mb-1.5 flex size-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full border-4 border-white bg-amber text-[11px] text-ink no-underline shadow-[0_6px_16px_rgba(15,46,42,0.22)] transition-[filter,transform] hover:brightness-95 motion-safe:active:scale-95"
       >
         <Plus size={22} strokeWidth={2.6} aria-hidden="true" />

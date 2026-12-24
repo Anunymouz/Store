@@ -23,8 +23,9 @@ test("buyer and seller: request, offer, chat, share number, fulfil", async ({ br
   await buyer.getByLabel("What do you need?").fill(title);
   await expect(buyer.getByLabel("Category").locator("option:checked")).toHaveText("Furniture"); // auto-suggested
   await buyer.getByLabel("Budget (GH₵)").fill("3k");
-  await buyer.getByLabel("Region").selectOption({ label: "Ashanti" });
-  await buyer.getByRole("button", { name: "Post request" }).click();
+  await buyer.getByRole("radio", { name: "Kumasi" }).check();
+  await buyer.getByRole("button", { name: "Put up my sign" }).click();
+  await expect(buyer.getByRole("heading", { name: "Your sign is up" })).toBeVisible();
   await expect(buyer).toHaveURL(/\/requests\/(?!new)[^/]+$/);
   const requestUrl = buyer.url();
 

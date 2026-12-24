@@ -1,10 +1,12 @@
-import { test, expect, type Browser, type Page } from "@playwright/test";
+import { test, expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { db, seedFurnitureRequest, tag } from "./fixtures";
 import { signUp, type SignUpRole } from "./helpers/auth";
 
 test.afterAll(() => db.$disconnect());
 
 const BANNER = "Can't find it? Say what you need.";
+const hero = (page: Page) => page.getByRole("region", { name: "Say what you need. Sellers come to you." });
+const AMBER = "rgb(255, 176, 32)";
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 /** One fresh listing and one fresh open request, both the newest so home shows them. */
@@ -35,7 +37,7 @@ async function signedInPage(browser: Browser, role: SignUpRole, width = 1440): P
 test.describe("laptop 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("signed out: no boards, a 5-column grid with the banner above it", async ({ page }) => {
+  test("signed out: no boards, a 5-column grid with the need sign above it", async ({ page }) => {
     const { listing, requestTitle } = await seed();
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Fresh near you" })).toBeVisible();
@@ -43,9 +45,14 @@ test.describe("laptop 1440", () => {
     await expect(page.getByRole("complementary", { name: "What buyers need" })).toHaveCount(0);
     await expect(page.getByText(requestTitle)).toHaveCount(0);
     expect(await columns(page)).toBe(5);
-    const banner = page.getByText(BANNER);
-    await expect(banner).toBeVisible();
-    expect((await banner.boundingBox())!.y).toBeLessThan((await itemsGrid(page).boundingBox())!.y);
+    await expect(hero(page)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    expect((await hero(page).boundingBox())!.y).toBeLessThan((await itemsGrid(page).boundingBox())!.y);
+    await expect(page.getByText(BANNER)).toHaveCount(0);
+    // One amber action: the hero's button. The header's steps back.
+    const bg = (l: Locator) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await bg(hero(page).getByRole("button", { name: "Post a request" }))).toBe(AMBER);
+    expect(await bg(page.getByRole("banner").getByRole("link", { name: "Post a request" }))).not.toBe(AMBER);
     // No Categories sidebar any more: the icon tabs under the search pill do that job.
     await expect(page.getByRole("complementary", { name: "Categories" })).toHaveCount(0);
   });
@@ -58,8 +65,30 @@ test.describe("laptop 1440", () => {
     await expect(page.getByRole("complementary", { name: "What buyers need" })).toHaveCount(0);
     await expect(page.getByText(requestTitle)).toHaveCount(0);
     expect(await columns(page)).toBe(5);
-    await expect(page.getByText(BANNER)).toBeVisible();
+    await expect(hero(page)).toBeVisible();
     await page.context().close();
+  });
+
+  test("typing a need puts it on the sign and carries it into the form", async ({ page }) => {
+    await page.goto("/");
+    const examples = hero(page).getByRole("list", { name: "Example offers" });
+    await expect(examples.getByRole("listitem")).toHaveCount(3);
+    await hero(page).getByRole("button", { name: "Solar for two rooms" }).click();
+    await expect(hero(page).getByText("Up to GH₵7,000")).toBeVisible();
+    await page.getByLabel("What do you need?").fill("Bunk bed & mattress");
+    await expect(examples).toHaveCount(0); // invented offers never sit under a visitor's own words
+    await expect(hero(page).getByText("Bunk bed & mattress", { exact: true })).toBeVisible();
+    await hero(page).getByRole("button", { name: "Post a request" }).click();
+    await expect(page).toHaveURL(/\/requests\/new\?title=Bunk/);
+    await expect(page.getByRole("dialog")).toBeVisible(); // signed out: the card opens on the form's page
+  });
+
+  test("results come first once a visitor searches, with the banner after them", async ({ page }) => {
+    const { listing } = await seed();
+    await page.goto(`/?q=${encodeURIComponent(listing.title)}`);
+    await expect(page.getByRole("link", { name: new RegExp(listing.title) })).toBeVisible();
+    await expect(hero(page)).toHaveCount(0);
+    expect((await page.getByText(BANNER).boundingBox())!.y).toBeGreaterThan((await itemsGrid(page).boundingBox())!.y);
   });
 
   for (const role of ["SELLER", "IMPORTER"] as const) {
@@ -71,6 +100,7 @@ test.describe("laptop 1440", () => {
       await expect(rail).toBeVisible();
       await expect(rail.getByRole("link", { name: new RegExp(requestTitle) })).toHaveAttribute("href", `/requests/${requestId}`);
       await expect(rail.getByText(BANNER)).toBeVisible();
+      await expect(hero(page)).toHaveCount(0);
       await expect(rail.getByRole("link", { name: "More for you" })).toHaveAttribute("href", "/seller/feed");
       expect(await columns(page)).toBe(4);
       // The rail sits to the right of the grid.
@@ -113,13 +143,14 @@ test("a shared request link opens signed out", async ({ page }) => {
 test.describe("phone 390", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("signed out: 2-up grid, 21px prices, banner, no boards", async ({ page }) => {
+  test("signed out: 2-up grid, 21px prices, the sign and its button on the first screen, no boards", async ({ page }) => {
     const { listing, requestTitle } = await seed();
     await page.goto("/");
     expect(await columns(page)).toBe(2);
     const price = page.getByRole("link", { name: new RegExp(listing.title) }).getByText("GH₵3,200");
     expect(await price.evaluate((el) => getComputedStyle(el).fontSize)).toBe("21px");
-    await expect(page.getByText(BANNER)).toBeVisible();
+    await expect(hero(page).getByRole("button", { name: "Post a request" })).toBeInViewport({ ratio: 1 });
+    await expect(hero(page).getByRole("list", { name: "Example offers" })).toBeInViewport();
     await expect(page.getByText(requestTitle)).toHaveCount(0);
   });
 

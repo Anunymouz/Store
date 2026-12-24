@@ -62,7 +62,7 @@ function Icon({ name }: { name: SocialName }) {
 export function Footer() {
   const socials = socialLinks();
   return (
-    <footer className="on-dark bg-ink pb-28 pt-12 text-white lg:pb-10 lg:pt-16">
+    <footer data-shell-footer className="on-dark bg-ink pb-28 pt-12 text-white lg:pb-10 lg:pt-16">
       <div className={gutter}>
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <div className="md:col-span-2 lg:col-span-1">
