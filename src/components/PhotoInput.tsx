@@ -15,7 +15,7 @@ export function checkPhotos(files: { name: string; size: number }[], max: number
 }
 
 /** File input for photos that warns about too many or too large photos before the form is submitted. */
-export function PhotoInput({ id = "photos", name = "photos", max }: { id?: string; name?: string; max: number }) {
+export function PhotoInput({ id = "photos", name = "photos", max, disabled }: { id?: string; name?: string; max: number; disabled?: boolean }) {
   const [message, setMessage] = useState<string | null>(null);
   return (
     <>
@@ -25,7 +25,8 @@ export function PhotoInput({ id = "photos", name = "photos", max }: { id?: strin
         type="file"
         accept="image/jpeg,image/png,image/webp"
         multiple
-        className="min-w-0 rounded-xl border border-dashed border-field bg-surface p-3 text-sm text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-pill file:border file:border-solid file:border-teal file:bg-white file:px-4 file:font-display file:text-[15px] file:text-teal hover:file:bg-teal/10"
+        disabled={disabled}
+        className="min-w-0 rounded-xl border border-dashed border-field bg-surface p-3 text-sm text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-pill file:border file:border-solid file:border-teal file:bg-white file:px-4 file:font-display file:text-[15px] file:text-teal hover:file:bg-teal/10 disabled:opacity-50 disabled:file:cursor-not-allowed"
         aria-describedby={message ? `${id}-problem` : undefined}
         onChange={(e) => {
           const problem = checkPhotos(Array.from(e.currentTarget.files ?? []), max);

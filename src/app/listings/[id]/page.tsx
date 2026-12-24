@@ -94,9 +94,14 @@ async function ListingContent({
         {sold ? (
           <p className="rounded-card bg-surface p-4">This item has been sold.</p>
         ) : isOwner ? (
-          <Link href="/seller/listings" className={buttonClass("outline", "lg", "w-full no-underline")}>
-            Manage your listings
-          </Link>
+          <div className="flex flex-col gap-3">
+            <Link href={`/listings/${listing.id}/edit`} className={buttonClass("primary", "lg", "w-full no-underline")}>
+              Edit listing
+            </Link>
+            <Link href="/seller/listings" className={buttonClass("outline", "lg", "w-full no-underline")}>
+              Manage your listings
+            </Link>
+          </div>
         ) : (
           <form action={chatAboutListingAction}>
             <input type="hidden" name="listingId" value={listing.id} />

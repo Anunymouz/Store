@@ -20,6 +20,8 @@ const ERRORS: Record<string, string> = {
   invalid: "Something was wrong with that. Please try again.",
 };
 
+const action = buttonClass("outline", "md", "px-4 text-sm no-underline");
+
 export default function MyListingsPage({ searchParams }: PageProps<"/seller/listings">) {
   return (
     <main className={`${gutter} flex flex-col gap-6 pb-12 pt-3 lg:pt-5`}>
@@ -30,7 +32,7 @@ export default function MyListingsPage({ searchParams }: PageProps<"/seller/list
   );
 }
 
-function StatusButton({ id, status, label, variant }: { id: string; status: string; label: string; variant: "primary" | "outline" }) {
+function StatusButton({ id, status, label, variant }: { id: string; status: string; label: string; variant: "primary" | "danger" }) {
   return (
     <form action={setListingStatusAction}>
       <input type="hidden" name="listingId" value={id} />
@@ -47,6 +49,7 @@ async function MyListings({ searchParams }: { searchParams: PageProps<"/seller/l
   const user = await requireSeller("/seller/listings");
   const sp = await searchParams;
   const error = lookup(ERRORS, sp.error);
+  const confirmId = sp.confirm;
   const listings = await prisma.listing.findMany({
     where: { sellerId: user.id, status: { not: "REMOVED" } },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
@@ -62,7 +65,7 @@ async function MyListings({ searchParams }: { searchParams: PageProps<"/seller/l
           Post a listing
         </Link>
       </div>
-      {error ? <Notice tone="alert">{error}</Notice> : null}
+      {error ? <Notice tone="alert">{error}</Notice> : sp.saved === "1" ? <Notice tone="status">Your changes are saved.</Notice> : null}
       {listings.length === 0 ? (
         <p className="rounded-card bg-surface p-5 text-muted">You haven&apos;t posted anything yet.</p>
       ) : (
@@ -90,11 +93,33 @@ async function MyListings({ searchParams }: { searchParams: PageProps<"/seller/l
                     </span>
                   </span>
                 </Link>
-                <div className="flex flex-wrap gap-2">
-                  {l.status === "ACTIVE" ? <StatusButton id={l.id} status="SOLD" label="Mark as sold" variant="primary" /> : null}
-                  {sold ? <StatusButton id={l.id} status="ACTIVE" label="Put back on sale" variant="primary" /> : null}
-                  <StatusButton id={l.id} status="REMOVED" label="Remove" variant="outline" />
-                </div>
+                {confirmId === l.id ? (
+                  <div className="flex flex-col gap-3 rounded-card bg-danger/5 p-3">
+                    <p className="font-semibold text-ink">Remove this listing? Buyers will no longer see it, and you can&apos;t bring it back.</p>
+                    <div className="flex flex-wrap gap-2">
+                      <StatusButton id={l.id} status="REMOVED" label="Yes, remove it" variant="danger" />
+                      <Link href="/seller/listings" scroll={false} className={action}>
+                        Cancel
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {l.status === "ACTIVE" ? <StatusButton id={l.id} status="SOLD" label="Mark as sold" variant="primary" /> : null}
+                    {sold ? <StatusButton id={l.id} status="ACTIVE" label="Put back on sale" variant="primary" /> : null}
+                    <Link href={`/listings/${l.id}/edit`} aria-label={`Edit ${l.title}`} className={action}>
+                      Edit
+                    </Link>
+                    <Link
+                      href={`/seller/listings?confirm=${l.id}`}
+                      scroll={false}
+                      aria-label={`Remove ${l.title}`}
+                      className={buttonClass("danger-outline", "md", "px-4 text-sm no-underline")}
+                    >
+                      Remove
+                    </Link>
+                  </div>
+                )}
               </li>
             );
           })}
